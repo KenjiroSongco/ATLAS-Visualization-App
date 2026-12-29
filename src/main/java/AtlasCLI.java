@@ -1,3 +1,4 @@
+import atlas.TimingConfig;
 import java.util.Scanner;
 public class AtlasCLI {
 
@@ -5,20 +6,22 @@ public class AtlasCLI {
     private TrafficLightAlgorithm algo;
     public AtlasCLI() {
         this.scanner = new Scanner(System.in);
-        this.algo = new TrafficLightAlgorithm(120.0,4.0,40.0,0.5,10.0,60.0); //mga times to
+        this.algo = new TrafficLightAlgorithm();
     }
     public static void main(String[] args) {
         AtlasCLI cli = new AtlasCLI();
-        cli.start();
+        try {
+            cli.start();
+        } catch (IllegalArgumentException e) {
+            System.err.println("Invalid scenario: " + e.getMessage());
+            System.exit(1);
+        }
     }
     public void start() {
         System.out.println(" ATLAS - Advancing Traffic Lights Algorithm System");
         System.out.println("----------------------------------------------------");
         int numberOfPhases = readInt("Enter number of phases (approaches) at this intersection: ");
-        while (numberOfPhases <= 0) {
-            System.out.println("Number of phases must be at least 1.");
-            numberOfPhases = readInt("Enter number of phases (approaches) at this intersection: ");
-        }
+        TimingConfig.DEFAULT.budget(numberOfPhases);
         Phase[] phases = new Phase[numberOfPhases];
         for (int i = 0; i < numberOfPhases; i++) {
             String defaultName = "Phase " + (i + 1);
@@ -32,7 +35,7 @@ public class AtlasCLI {
         System.out.println("\n " + phaseName + " ");
 
         System.out.print("Direction/label for this phase: ");
-        String name = scanner.nextLine().trim();
+        String name = nextLine();
         if (name.isEmpty()) {
             name = phaseName;
         }
@@ -45,16 +48,23 @@ public class AtlasCLI {
         System.out.println("");
         double totalGreen = 0.0;
         for (int i = 0; i < phases.length; i++) {
-            System.out.printf("%-15s | Queue: %-4d | Speed: %-6.1f km/h | Green Time: %.1f sec%n",phases[i].getName(),phases[i].getQueueLength(),phases[i].getAverageSpeed(),greenTimes[i]);
+            System.out.printf("%-15s | Queue: %-4d | Speed: %-6.1f km/h | Green Time: %.6f sec%n",phases[i].getName(),phases[i].getQueueLength(),phases[i].getAverageSpeed(),greenTimes[i]);
             totalGreen += greenTimes[i];
         }
         System.out.println("-----------------------------------------------------------------------");
-        System.out.printf("Total allocated green time: %.1f sec%n", totalGreen);
+        double clearance = phases.length * TimingConfig.DEFAULT.clearance();
+        System.out.printf("Green: %.3f s | Clearance: %.3f s | Cycle: %.3f s%n",
+                totalGreen, clearance, totalGreen + clearance);
     }
+    private String nextLine() {
+        if (!scanner.hasNextLine()) throw new IllegalArgumentException("Incomplete input");
+        return scanner.nextLine().trim();
+    }
+
     private int readInt(String prompt) {
         while (true) {
             System.out.print(prompt);
-            String input = scanner.nextLine().trim();
+            String input = nextLine();
             try {
                 return Integer.parseInt(input);
             } catch (NumberFormatException e) {
@@ -65,7 +75,7 @@ public class AtlasCLI {
     private double readDouble(String prompt) {
         while (true) {
             System.out.print(prompt);
-            String input = scanner.nextLine().trim();
+            String input = nextLine();
             try {
                 return Double.parseDouble(input);
             } catch (NumberFormatException e) {

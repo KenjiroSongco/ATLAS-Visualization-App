@@ -1,3 +1,5 @@
+package legacy;
+
 public class TrafficLightAlgorithm {
     //System Configuration (May be changed by the user for future versions)
 
