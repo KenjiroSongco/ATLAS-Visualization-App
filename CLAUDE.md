@@ -1,0 +1,2 @@
+# ATLAS
+Build with Maven targeting Java 21. Run mvn test and report the actual results. Use src/main/java/atlas for score-only timing. Keep the default-package CLI adapter separate from allocation. Preserve the B01/B02 historical behavior under src/test/java/legacy. D03 and D07 remain open. Do not change scoring or timing defaults without recording the decision. Keep edits focused and preserve unrelated user work.
