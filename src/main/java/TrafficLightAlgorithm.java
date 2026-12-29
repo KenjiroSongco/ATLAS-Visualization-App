@@ -10,6 +10,10 @@ public class TrafficLightAlgorithm {
     private static final double QUEUE_WEIGHT = 0.8;
 
     public double[] calculateGreenTimes(Phase[] phases) {
+        return Allocator.allocate(score(phases), TimingConfig.DEFAULT);
+    }
+
+    public List<ScoredPhase> score(Phase[] phases) {
         if (phases == null) throw new IllegalArgumentException("Missing phases");
         List<ScoredPhase> inputs = new ArrayList<>(phases.length);
         for (Phase phase : phases) {
@@ -20,6 +24,6 @@ public class TrafficLightAlgorithm {
             inputs.add(new ScoredPhase(phase.getName(),
                     phase.calculatePriorityScore(REFERENCE_SPEED, QUEUE_WEIGHT)));
         }
-        return Allocator.allocate(inputs, TimingConfig.DEFAULT);
+        return inputs;
     }
 }

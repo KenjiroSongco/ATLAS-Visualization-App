@@ -1,86 +1,87 @@
+import atlas.CyclePlan;
+import atlas.ScoredPhase;
 import atlas.TimingConfig;
+import java.io.PrintStream;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Scanner;
+
+/** Interactive menu. Calculation lives in the simulation classes; text lives in ResultFormatter. */
 public class AtlasCLI {
+    private final InputHandler input;
+    private final PrintStream out;
+    private final TimingConfig timing;
+    private final TrafficLightAlgorithm algorithm = new TrafficLightAlgorithm();
 
-    private Scanner scanner;
-    private TrafficLightAlgorithm algo;
-    public AtlasCLI() {
-        this.scanner = new Scanner(System.in);
-        this.algo = new TrafficLightAlgorithm();
+    AtlasCLI(Scanner scanner, PrintStream out, TimingConfig timing) {
+        this.input = new InputHandler(scanner, out);
+        this.out = out;
+        this.timing = timing;
     }
+
     public static void main(String[] args) {
-        AtlasCLI cli = new AtlasCLI();
-        try {
-            cli.start();
-        } catch (IllegalArgumentException e) {
-            System.err.println("Invalid scenario: " + e.getMessage());
-            System.exit(1);
-        }
-    }
-    public void start() {
-        System.out.println(" ATLAS - Advancing Traffic Lights Algorithm System");
-        System.out.println("----------------------------------------------------");
-        int numberOfPhases = readInt("Enter number of phases (approaches) at this intersection: ");
-        TimingConfig.DEFAULT.budget(numberOfPhases);
-        Phase[] phases = new Phase[numberOfPhases];
-        for (int i = 0; i < numberOfPhases; i++) {
-            String defaultName = "Phase " + (i + 1);
-            phases[i] = gatherPhaseInput(defaultName);
-        }
-        double[] greenTimes = algo.calculateGreenTimes(phases);
-        displayResults(phases, greenTimes);
-        scanner.close();
-    }
-    private Phase gatherPhaseInput(String phaseName) {
-        System.out.println("\n " + phaseName + " ");
-
-        System.out.print("Direction/label for this phase: ");
-        String name = nextLine();
-        if (name.isEmpty()) {
-            name = phaseName;
-        }
-        int queueLength = readInt("Queue length (number of waiting vehicles): ");
-        double averageSpeed = readDouble("Average approach speed (km/h): ");
-        return new Phase(name, queueLength, averageSpeed);
-    }
-    private void displayResults(Phase[] phases, double[] greenTimes) {
-        System.out.println(" ATLAS RESULTS - Recommended Green Times");
-        System.out.println("");
-        double totalGreen = 0.0;
-        for (int i = 0; i < phases.length; i++) {
-            System.out.printf("%-15s | Queue: %-4d | Speed: %-6.1f km/h | Green Time: %.6f sec%n",phases[i].getName(),phases[i].getQueueLength(),phases[i].getAverageSpeed(),greenTimes[i]);
-            totalGreen += greenTimes[i];
-        }
-        System.out.println("-----------------------------------------------------------------------");
-        double clearance = phases.length * TimingConfig.DEFAULT.clearance();
-        System.out.printf("Green: %.3f s | Clearance: %.3f s | Cycle: %.3f s%n",
-                totalGreen, clearance, totalGreen + clearance);
-    }
-    private String nextLine() {
-        if (!scanner.hasNextLine()) throw new IllegalArgumentException("Incomplete input");
-        return scanner.nextLine().trim();
+        int status = new AtlasCLI(new Scanner(System.in), System.out, TimingConfig.DEFAULT).run();
+        if (status != 0) System.exit(status);
     }
 
-    private int readInt(String prompt) {
+    /** Returns the process exit status: 1 if input ended part-way through a scenario. */
+    int run() {
+        out.println("ATLAS - Advancing Traffic Lights Algorithm System");
         while (true) {
-            System.out.print(prompt);
-            String input = nextLine();
+            int choice;
             try {
-                return Integer.parseInt(input);
-            } catch (NumberFormatException e) {
-                System.out.println("Please enter a whole number.");
+                printMenu();
+                choice = input.menuChoice(4);
+            } catch (InputHandler.EndOfInput e) {
+                out.printf("%nGoodbye.%n");
+                return 0;
+            }
+            if (choice == 4) {
+                out.println("Goodbye.");
+                return 0;
+            }
+            if (choice == 3) {
+                out.print(ResultFormatter.timing(timing));
+                continue;
+            }
+            try {
+                simulate(choice == 1);
+            } catch (InputHandler.Cancelled e) {
+                out.println("Scenario cancelled.");
+            } catch (InputHandler.EndOfInput e) {
+                out.printf("%nInput ended during a simulation; scenario discarded.%n");
+                return 1;
             }
         }
     }
-    private double readDouble(String prompt) {
-        while (true) {
-            System.out.print(prompt);
-            String input = nextLine();
-            try {
-                return Double.parseDouble(input);
-            } catch (NumberFormatException e) {
-                System.out.println("Please enter a valid number.");
+
+    private void printMenu() {
+        out.println();
+        out.println("1. Simulate using traffic measurements");
+        out.println("2. Simulate using explicit priority scores");
+        out.println("3. View timing configuration");
+        out.println("4. Exit");
+    }
+
+    private void simulate(boolean fromTraffic) {
+        out.println("Type " + InputHandler.CANCEL + " at any prompt to return to the menu.");
+        int count = input.phaseCount(timing);
+        List<String> labels = new ArrayList<>(count);
+        List<Phase> observations = new ArrayList<>(count);
+        List<ScoredPhase> scored = new ArrayList<>(count);
+        for (int i = 1; i <= count; i++) {
+            out.printf("%nPhase %d of %d%n", i, count);
+            String label = input.label("Phase " + i, labels);
+            labels.add(label);
+            if (fromTraffic) {
+                int queue = input.nonNegativeInt("Queue length (waiting vehicles): ");
+                double speed = input.nonNegativeDouble("Average approach speed (km/h): ");
+                observations.add(new Phase(label, queue, speed));
+            } else {
+                scored.add(new ScoredPhase(label, input.nonNegativeDouble("Priority score: ")));
             }
         }
+        if (fromTraffic) scored = algorithm.score(observations.toArray(Phase[]::new));
+        out.print(ResultFormatter.results(CyclePlan.from(scored, timing)));
     }
 }
