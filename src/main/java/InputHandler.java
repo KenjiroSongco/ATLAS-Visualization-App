@@ -1,6 +1,7 @@
 import atlas.TimingConfig;
 import java.io.PrintStream;
 import java.util.Collection;
+import java.util.OptionalDouble;
 import java.util.Scanner;
 import java.util.function.Function;
 
@@ -80,18 +81,26 @@ final class InputHandler {
     }
 
     double nonNegativeDouble(String prompt) {
-        return ask(prompt, text -> {
-            double value;
-            try {
-                value = Double.parseDouble(text);
-            } catch (NumberFormatException e) {
-                value = Double.NaN;
-            }
-            if (!Double.isFinite(value) || value < 0) {
-                throw new IllegalArgumentException("Please enter a finite number, zero or greater.");
-            }
-            return value + 0.0; // turns -0.0 into 0.0
-        });
+        return ask(prompt, text -> parseNonNegative(text,
+                "Please enter a finite number, zero or greater."));
+    }
+
+    /** A blank answer means the value is unavailable; anything else must be valid. */
+    OptionalDouble optionalNonNegativeDouble(String prompt) {
+        return ask(prompt, text -> text.isEmpty() ? OptionalDouble.empty()
+                : OptionalDouble.of(parseNonNegative(text,
+                        "Please enter a finite number, zero or greater, or leave blank.")));
+    }
+
+    private static double parseNonNegative(String text, String message) {
+        double value;
+        try {
+            value = Double.parseDouble(text);
+        } catch (NumberFormatException e) {
+            value = Double.NaN;
+        }
+        if (!Double.isFinite(value) || value < 0) throw new IllegalArgumentException(message);
+        return value + 0.0; // turns -0.0 into 0.0
     }
 
     /** Prompts inside a scenario, where /cancel is accepted. */

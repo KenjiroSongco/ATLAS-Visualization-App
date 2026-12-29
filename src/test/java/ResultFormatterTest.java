@@ -2,6 +2,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import atlas.CyclePlan;
 import atlas.ScoredPhase;
+import atlas.ScoringConfig;
 import atlas.TimingConfig;
 import java.util.List;
 import java.util.Locale;
@@ -57,6 +58,29 @@ class ResultFormatterTest {
         assertEquals("999999.00", ResultFormatter.score(999999));
         assertEquals("1.00e+06", ResultFormatter.score(1e6));
         assertEquals("1.00e+308", ResultFormatter.score(1e308));
+    }
+
+    @Test void showsScoringSettingsWithoutRounding() {
+        assertSettings(new ScoringConfig(40, 0.5), "40.00", "0.50");
+        assertSettings(new ScoringConfig(35.75, 0.125), "35.75", "0.125");
+        assertSettings(new ScoringConfig(40.125, 0.001), "40.125", "0.001");
+        assertSettings(new ScoringConfig(1_000_000, 0.0001), "1000000.00", "0.0001");
+    }
+
+    @Test void scoringSettingsIgnoreACommaDecimalLocale() {
+        Locale previous = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.GERMANY);
+            assertSettings(new ScoringConfig(35.75, 0.125), "35.75", "0.125");
+        } finally {
+            Locale.setDefault(previous);
+        }
+    }
+
+    private static void assertSettings(ScoringConfig config, String speed, String alpha) {
+        List<String> lines = ResultFormatter.scoringSettings(config).lines().toList();
+        assertTrue(lines.contains("Reference speed: " + speed + " km/h"), lines::toString);
+        assertTrue(lines.contains("Speed sensitivity (alpha): " + alpha), lines::toString);
     }
 
     @Test void showsTimingFromTheSuppliedConfiguration() {

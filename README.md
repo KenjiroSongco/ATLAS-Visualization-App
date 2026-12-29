@@ -21,14 +21,14 @@ java -cp target/classes AtlasCLI
 
 The program opens a menu:
 
-1. Simulate using traffic measurements (label, queue length and average speed per phase)
+1. Simulate using traffic measurements (label, queue length and previous-cycle average speed per phase)
 2. Simulate using explicit priority scores (label and score per phase)
-3. View timing configuration
+3. View timing configuration (also shows the scoring settings)
 4. Exit
 
-Any number of simulations can be run in one session. An invalid value re-prompts for that field only. An empty label becomes `Phase N`; labels must be unique, ignoring case and outer whitespace. Type `/cancel` at any scenario prompt to discard the scenario and return to the menu. End of input exits with status 0 at the menu and status 1 during a scenario.
+Any number of simulations can be run in one session. An invalid value re-prompts for that field only. An empty label becomes `Phase N`; labels must be unique, ignoring case and outer whitespace. Typed speeds are treated as averages measured over the previous cycle. Leave the speed blank if it is unavailable, including for an empty queue. Traffic results say whether D03 scoring, configured queue-only scoring (alpha = 0) or queue-only fallback (with its reason) applied. Type `/cancel` at any scenario prompt to discard the scenario and return to the menu. End of input exits with status 0 at the menu and status 1 during a scenario.
 
-Results list each phase's priority score and green time, a timeline (green start, green end, clearance end) in the order entered, and total green, clearance and cycle durations. Values are rounded to two decimals for display only, so shown rows may differ slightly from exact totals. Positive scores below 0.005 and scores of 1,000,000 or more use scientific notation.
+Results list each phase's priority score and green time, a timeline (green start, green end, clearance end) in the order entered, and total green, clearance and cycle durations. Scores and durations are rounded to two decimals for display only, so shown rows may differ slightly from exact totals. Positive scores below 0.005 and scores of 1,000,000 or more use scientific notation.
 
 For a four-phase demo choose 1, enter 4 phases named North, East, South and West with queue lengths 97, 1, 1, 1 and speed 0 for all. The expected green durations are 55, 15, 15 and 15 seconds. Four 5-second clearances bring the cycle to 120 seconds.
 
@@ -38,17 +38,33 @@ The score-only API is atlas.Allocator.allocate(List<ScoredPhase>, TimingConfig).
 
 For each round, distribute the remaining green budget in proportion to active scores. Normalize by the current maximum before summing. If every active score is zero, share the remainder equally. Compare the time needed to meet minima with the surplus above maxima. Freeze only the side with the larger violation, then repeat. If the difference is within 1e-9 seconds, clamp and finish. Final bounds and cycle duration are checked to 1e-6 seconds. Complexity is O(n²) time and O(n) memory.
 
-Traffic-measurement mode uses the existing Phase formula with queue weight 0.8 and reference speed 40 km/h. Higher speeds increase this score slightly. Equal zero speeds make scores proportional to queue lengths. D03 (final scoring model) remains open. This simulator has no measured wait-time benefit yet.
+### Traffic scoring (D03, experimental)
+
+Traffic mode uses the Multiplicative Speed-Deficit Model. It has **not** been validated against field data, and this simulator has no measured wait-time benefit yet.
+
+    D = 1 - min(V, V_ref) / V_ref
+    P = Q * (1 + alpha * D)
+
+Q is the queue at the start of the cycle and V the average speed in km/h. Defaults are V_ref = 40 and alpha = 0.5 (`atlas.ScoringConfig`; alpha from 0 to 1, where 0 gives P = Q). They are separate from the timing settings. The CLI shows them but cannot edit them. Both settings are displayed without rounding (at least two decimals, for example `0.125` or `35.75`).
+
+If any phase with a positive queue has no speed, or there is no previous cycle, **every** phase scores P = Q. An empty queue scores 0 and may lack a speed. Invalid readings (negative, NaN, infinite) are rejected, never treated as missing. The CLI treats typed speeds as previous-cycle measurements, so the first-cycle case is reachable only through `SpeedDeficitScorer`.
+
+`atlas.SpeedSummary` pools per-second samples (every vehicle, stationary ones included) into V and reports expected, valid, empty and dropped samples. It is a Java API only; the CLI takes one average per phase. Coverage is not yet carried into scoring: `SpeedDeficitScorer` receives only the speed, so its result does not report coverage beside the score as D03 describes. That integration is deferred until sample input reaches the simulator. No coverage threshold has been chosen. `expectedSamples` rejects cycle lengths that are not whole seconds; green times stay fractional.
+
+The original formula, 0.8*q + 0.2*min(40, v)/40, is kept in `Phase` and `TrafficLightAlgorithm` as a comparison baseline.
 
 ## Decisions
 
 - **D07 (input format): accepted.** Interactive console prompts are the primary input format, covering traffic measurements and explicit priority scores. JSON scenario files are deferred to M6.
-- **D03 (final scoring model): open.** M3 uses the existing formula unchanged.
+- **D03 (scoring model): accepted 2026-12-29 as experimental.** Implemented in M4. It replaces the original formula in the CLI.
+- **M4 choices (2026-12-29):** typed speeds count as previous-cycle averages; sample aggregation and coverage are API only; scoring defaults are viewable, not editable; fractional cycles are rejected only by `expectedSamples`; speed is prompted even for empty queues.
 
 ## Code layout
 
-`atlas.CyclePlan` and `atlas.PhaseInterval` hold simulation results with no console dependency, for reuse by other interfaces. `AtlasCLI`, `InputHandler` and `ResultFormatter` handle the console. `Phase` and `TrafficLightAlgorithm` (the traffic adapter) remain in the default package for now. Code in a named package cannot import them, so both are planned to move to a named package before JavaFX work starts.
+The `atlas` package holds scoring (`ScoringConfig`, `TrafficObservation`, `SpeedSummary`, `SpeedDeficitScorer`), allocation and results (`CyclePlan`, `PhaseInterval`), with no console dependency, for reuse by other interfaces. `AtlasCLI`, `InputHandler` and `ResultFormatter` handle the console. The historical `Phase` and `TrafficLightAlgorithm` remain in the default package, where named packages cannot import them.
+
+Pre-M5 follow-up: the choice between fallback, alpha = 0 and D03 mode for display is made in `ResultFormatter`. Move it into the scorer's result so that a JavaFX view can reuse it.
 
 ## Regression coverage
 
-The legacy test package preserves the M1 calculation and its test-only Phase. The two baseline tests expect 145 and 122.5 seconds. The production allocator must return 120 seconds for the same two scenarios. The remaining tests cover invalid data, a real Phase integration case, score extremes, both bounds, and 20,000 seeded property scenarios. CLI tests cover both input modes, non-zero speeds, field-level recovery, cancellation, six phases, repeated runs and end of input. Input tests check that the phase-count message follows the timing configuration. Timeline tests cover continuity, custom clearance, zero-length intervals and immutability. Formatter tests also run under a comma-decimal locale. The Maven suite has 46 JUnit test methods. All generated build files belong in target/.
+The legacy test package preserves the M1 calculation and its test-only Phase. The two baseline tests expect 145 and 122.5 seconds. The production allocator must return 120 seconds for the same two scenarios. Historical-formula tests keep the original scores, greens and timeline. D03 tests follow specifications T12-T14 and T19-T34; T34 is partial because there is no multi-cycle loop, so reading Q at the start of the cycle is documented but not tested. The remaining tests cover invalid data, a real Phase integration case, score extremes, both bounds, and 20,000 seeded property scenarios. CLI tests cover both input modes, non-zero speeds, field-level recovery, cancellation, six phases, repeated runs and end of input. Input tests check that the phase-count message follows the timing configuration. Timeline tests cover continuity, custom clearance, zero-length intervals and immutability. Formatter tests also run under a comma-decimal locale. The Maven suite has 107 JUnit test methods. All generated build files belong in target/.

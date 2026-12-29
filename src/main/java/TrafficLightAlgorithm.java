@@ -4,7 +4,10 @@ import atlas.TimingConfig;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Adapter for the existing CLI. The score-only allocator is independent of D03. */
+/**
+ * Original ATLAS formula (queue weight 0.8, reference speed 40), kept as a historical comparison
+ * baseline. The CLI scores traffic with atlas.SpeedDeficitScorer (D03) instead.
+ */
 public class TrafficLightAlgorithm {
     private static final double REFERENCE_SPEED = 40.0;
     private static final double QUEUE_WEIGHT = 0.8;
