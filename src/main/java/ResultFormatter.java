@@ -1,6 +1,9 @@
 import atlas.CyclePlan;
 import atlas.PhaseInterval;
+import atlas.ScoringConfig;
+import atlas.SpeedDeficitScorer;
 import atlas.TimingConfig;
+import java.math.BigDecimal;
 import java.util.Locale;
 
 /** Turns simulation results into console text. Rounding happens only here. */
@@ -42,6 +45,38 @@ final class ResultFormatter {
         append(out, "Minimum green: %.2f s%n", timing.min());
         append(out, "Maximum green: %.2f s%n", timing.max());
         return out.toString();
+    }
+
+    /** Says which scoring behavior produced the traffic-mode scores. */
+    static String scoring(SpeedDeficitScorer.Result result, ScoringConfig config) {
+        StringBuilder out = new StringBuilder();
+        if (result.fallbackApplied()) {
+            append(out, "%nScoring: queue-only fallback; every score equals its queue length%n");
+            for (String reason : result.fallbackReasons()) {
+                append(out, "Fallback reason: %s%n", reason);
+            }
+        } else if (config.alpha() == 0) {
+            append(out, "%nScoring: configured queue-only scoring (alpha = 0)%n");
+        } else {
+            append(out, "%nScoring: D03 speed-deficit model (experimental), "
+                    + "reference speed %s km/h, alpha %s%n",
+                    setting(config.referenceSpeed()), setting(config.alpha()));
+        }
+        return out.toString();
+    }
+
+    static String scoringSettings(ScoringConfig config) {
+        StringBuilder out = new StringBuilder();
+        append(out, "%nScoring configuration (traffic mode, experimental D03 model)%n");
+        append(out, "Reference speed: %s km/h%n", setting(config.referenceSpeed()));
+        append(out, "Speed sensitivity (alpha): %s%n", setting(config.alpha()));
+        return out.toString();
+    }
+
+    /** A configured value in full, with at least two decimals. Independent of the locale. */
+    private static String setting(double value) {
+        BigDecimal exact = BigDecimal.valueOf(value).stripTrailingZeros();
+        return exact.setScale(Math.max(2, exact.scale())).toPlainString();
     }
 
     static String score(double score) {

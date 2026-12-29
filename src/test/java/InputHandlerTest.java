@@ -4,6 +4,7 @@ import atlas.TimingConfig;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
 import java.util.List;
+import java.util.OptionalDouble;
 import java.util.Scanner;
 import org.junit.jupiter.api.Test;
 
@@ -80,6 +81,26 @@ class InputHandlerTest {
 
     @Test void negativeZeroBecomesZero() {
         assertEquals("0.0", Double.toString(input("-0").nonNegativeDouble("Score: ")));
+    }
+
+    @Test void blankOptionalDecimalMeansUnavailable() {
+        assertEquals(OptionalDouble.empty(), input("  ").optionalNonNegativeDouble("Speed: "));
+    }
+
+    @Test void optionalDecimalStillRejectsInvalidValues() {
+        assertEquals(OptionalDouble.of(0.0),
+                input("abc", "-1", "NaN", "Infinity", "-0").optionalNonNegativeDouble("Speed: "));
+        assertEquals(4, count("finite number, zero or greater"));
+        assertThrows(InputHandler.Cancelled.class,
+                () -> input("/cancel").optionalNonNegativeDouble("Speed: "));
+        assertThrows(InputHandler.EndOfInput.class,
+                () -> input().optionalNonNegativeDouble("Speed: "));
+    }
+
+    @Test void queueLengthIsLimitedToTheIntRange() {
+        assertEquals(Integer.MAX_VALUE,
+                input("2147483648", "2147483647").nonNegativeInt("Queue: "));
+        assertEquals(1, count("whole number, zero or greater"));
     }
 
     @Test void cancelIsRecognisedAtEveryScenarioPrompt() {

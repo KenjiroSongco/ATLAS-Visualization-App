@@ -1,9 +1,13 @@
 import atlas.CyclePlan;
 import atlas.ScoredPhase;
+import atlas.ScoringConfig;
+import atlas.SpeedDeficitScorer;
 import atlas.TimingConfig;
+import atlas.TrafficObservation;
 import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalDouble;
 import java.util.Scanner;
 
 /** Interactive menu. Calculation lives in the simulation classes; text lives in ResultFormatter. */
@@ -11,9 +15,14 @@ public class AtlasCLI {
     private final InputHandler input;
     private final PrintStream out;
     private final TimingConfig timing;
-    private final TrafficLightAlgorithm algorithm = new TrafficLightAlgorithm();
+    private final ScoringConfig scoring;
 
     AtlasCLI(Scanner scanner, PrintStream out, TimingConfig timing) {
+        this(scanner, out, timing, ScoringConfig.DEFAULT);
+    }
+
+    AtlasCLI(Scanner scanner, PrintStream out, TimingConfig timing, ScoringConfig scoring) {
+        this.scoring = scoring;
         this.input = new InputHandler(scanner, out);
         this.out = out;
         this.timing = timing;
@@ -42,6 +51,7 @@ public class AtlasCLI {
             }
             if (choice == 3) {
                 out.print(ResultFormatter.timing(timing));
+                out.print(ResultFormatter.scoringSettings(scoring));
                 continue;
             }
             try {
@@ -67,7 +77,7 @@ public class AtlasCLI {
         out.println("Type " + InputHandler.CANCEL + " at any prompt to return to the menu.");
         int count = input.phaseCount(timing);
         List<String> labels = new ArrayList<>(count);
-        List<Phase> observations = new ArrayList<>(count);
+        List<TrafficObservation> observations = new ArrayList<>(count);
         List<ScoredPhase> scored = new ArrayList<>(count);
         for (int i = 1; i <= count; i++) {
             out.printf("%nPhase %d of %d%n", i, count);
@@ -75,13 +85,19 @@ public class AtlasCLI {
             labels.add(label);
             if (fromTraffic) {
                 int queue = input.nonNegativeInt("Queue length (waiting vehicles): ");
-                double speed = input.nonNegativeDouble("Average approach speed (km/h): ");
-                observations.add(new Phase(label, queue, speed));
+                OptionalDouble speed = input.optionalNonNegativeDouble(
+                        "Previous-cycle average speed (km/h, blank if unavailable): ");
+                observations.add(new TrafficObservation(label, queue, speed));
             } else {
                 scored.add(new ScoredPhase(label, input.nonNegativeDouble("Priority score: ")));
             }
         }
-        if (fromTraffic) scored = algorithm.score(observations.toArray(Phase[]::new));
+        if (fromTraffic) {
+            // Typed speeds are taken as measurements from the previous cycle.
+            var result = SpeedDeficitScorer.score(observations, scoring, true);
+            out.print(ResultFormatter.scoring(result, scoring));
+            scored = result.phases();
+        }
         out.print(ResultFormatter.results(CyclePlan.from(scored, timing)));
     }
 }
