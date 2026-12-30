@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<ScrollPane fx:id="statusSidebar" fitToWidth="true" hbarPolicy="NEVER" styleClass="status-sidebar"
+            xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="atlas.ui.StatusSidebarController">
+    <content>
+        <VBox styleClass="status-cards">
+            <children>
+                <VBox fx:id="activePhaseCard" styleClass="card, active-phase-card">
+                    <children>
+                        <Label styleClass="card-caption" text="ACTIVE PHASE" />
+                        <Label styleClass="phase-status" text="No active phase" />
+                        <HBox styleClass="countdown">
+                            <children>
+                                <Label styleClass="countdown-value" text="— s" />
+                                <Label styleClass="countdown-unit" text="remaining" />
+                            </children>
+                        </HBox>
+                        <Region styleClass="phase-track" />
+                    </children>
+                </VBox>
+                <VBox fx:id="allocationCard" styleClass="card, allocation-card">
+                    <children>
+                        <Label styleClass="card-title" text="Phase allocation" />
+                        <GridPane styleClass="allocation-table">
+                            <columnConstraints>
+                                <ColumnConstraints hgrow="ALWAYS" minWidth="60.0" prefWidth="73.0" />
+                                <ColumnConstraints halignment="RIGHT" prefWidth="60.0" />
+                                <ColumnConstraints halignment="RIGHT" prefWidth="66.0" />
+                                <ColumnConstraints halignment="RIGHT" prefWidth="85.0" />
+                            </columnConstraints>
+                            <children>
+                                <Label styleClass="table-header" text="Phase" />
+                                <Label styleClass="table-header" text="Queue" GridPane.columnIndex="1" />
+                                <Label styleClass="table-header" text="Score" GridPane.columnIndex="2" />
+                                <Label styleClass="table-header" text="Green (s)" GridPane.columnIndex="3" />
+                                <Region styleClass="table-row, first-row" GridPane.columnSpan="4" GridPane.rowIndex="1" />
+                                <Label styleClass="table-cell-text" text="North" GridPane.rowIndex="1" />
+                                <Label styleClass="table-cell-text" text="—" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                                <Label styleClass="table-cell-text" text="—" GridPane.columnIndex="2" GridPane.rowIndex="1" />
+                                <Label styleClass="table-cell-text" text="—" GridPane.columnIndex="3" GridPane.rowIndex="1" />
+                                <Region styleClass="table-row" GridPane.columnSpan="4" GridPane.rowIndex="2" />
+                                <Label styleClass="table-cell-text" text="East" GridPane.rowIndex="2" />
+                                <Label styleClass="table-cell-text" text="—" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                                <Label styleClass="table-cell-text" text="—" GridPane.columnIndex="2" GridPane.rowIndex="2" />
+                                <Label styleClass="table-cell-text" text="—" GridPane.columnIndex="3" GridPane.rowIndex="2" />
+                                <Region styleClass="table-row" GridPane.columnSpan="4" GridPane.rowIndex="3" />
+                                <Label styleClass="table-cell-text" text="South" GridPane.rowIndex="3" />
+                                <Label styleClass="table-cell-text" text="—" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+                                <Label styleClass="table-cell-text" text="—" GridPane.columnIndex="2" GridPane.rowIndex="3" />
+                                <Label styleClass="table-cell-text" text="—" GridPane.columnIndex="3" GridPane.rowIndex="3" />
+                                <Region styleClass="table-row" GridPane.columnSpan="4" GridPane.rowIndex="4" />
+                                <Label styleClass="table-cell-text" text="West" GridPane.rowIndex="4" />
+                                <Label styleClass="table-cell-text" text="—" GridPane.columnIndex="1" GridPane.rowIndex="4" />
+                                <Label styleClass="table-cell-text" text="—" GridPane.columnIndex="2" GridPane.rowIndex="4" />
+                                <Label styleClass="table-cell-text" text="—" GridPane.columnIndex="3" GridPane.rowIndex="4" />
+                            </children>
+                        </GridPane>
+                    </children>
+                </VBox>
+                <VBox fx:id="scoringCard" styleClass="card, scoring-card">
+                    <children>
+                        <Label styleClass="scoring-title" text="D03  /  Experimental" />
+                        <HBox>
+                            <children>
+                                <Label styleClass="field-name" text="Reference speed" />
+                                <Region HBox.hgrow="ALWAYS" />
+                                <Label fx:id="referenceSpeedLabel" minWidth="-Infinity" styleClass="field-value" text="—" />
+                            </children>
+                        </HBox>
+                        <HBox>
+                            <children>
+                                <Label styleClass="field-name" text="Sensitivity (alpha)" />
+                                <Region HBox.hgrow="ALWAYS" />
+                                <Label fx:id="sensitivityLabel" minWidth="-Infinity" styleClass="field-value" text="—" />
+                            </children>
+                        </HBox>
+                    </children>
+                </VBox>
+            </children>
+        </VBox>
+    </content>
+</ScrollPane>

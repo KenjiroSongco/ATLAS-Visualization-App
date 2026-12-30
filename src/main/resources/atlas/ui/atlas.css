@@ -1,0 +1,290 @@
+/*
+ * ATLAS dashboard, regular density. Sizes and colors come from Figma frame 6:606 (1440x900)
+ * unless a comment says otherwise.
+ */
+
+/* Tokens */
+.root {
+    -atlas-canvas: #f2f2f2;
+    -atlas-surface: #ffffff;
+    -atlas-ink: #1c1c1c;
+    -atlas-muted: #5f5f5f;
+    -atlas-control: #efefef;
+    -atlas-rule: #dddddd;
+    -atlas-row-rule: #e6e6e6;
+    -atlas-track: #eaeaea;
+    -atlas-viewport: #d7d7d7;
+    /* Not in Figma: disabled states */
+    -atlas-disabled-text: #767676;
+    -atlas-disabled-primary: #c9c9c9;
+
+    -fx-font-family: "Inter";
+    -fx-font-size: 15px;
+    -fx-background-color: -atlas-canvas;
+}
+
+/*
+ * Type. JavaFX has no font fallback list. Medium and SemiBold are families of their own, and the
+ * weight beside a family only matters when Inter is missing and the system font stands in.
+ */
+.label {
+    -fx-text-fill: -atlas-ink;
+}
+.brand-name {
+    -fx-font-weight: bold;
+}
+.brand-subtitle, .scenario-status, .table-header, .table-cell-text, .playback-mode {
+    -fx-font-family: "Inter Medium";
+}
+.card-title, .card-caption, .phase-status, .countdown-value, .scoring-title, .field-value,
+.playback-title, .button, .toggle-button {
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-weight: bold;
+}
+.brand-subtitle, .card-caption, .countdown-unit, .table-header, .field-name, .playback-note,
+.playback-mode {
+    -fx-text-fill: -atlas-muted;
+}
+
+/* Buttons */
+.button, .toggle-button {
+    -fx-font-size: 15px;
+    -fx-text-fill: -atlas-ink;
+    -fx-background-color: -atlas-control;
+    -fx-background-insets: 0;
+    -fx-background-radius: 7px;
+    -fx-padding: 0 0 2px 0;
+    -fx-min-height: 40px;
+    -fx-pref-height: 40px;
+    -fx-max-height: 40px;
+    -fx-min-width: -1;
+}
+.button.primary {
+    -fx-text-fill: -atlas-surface;
+    -fx-background-color: -atlas-ink;
+}
+.button:disabled, .toggle-button:disabled {
+    -fx-opacity: 1;
+    -fx-text-fill: -atlas-disabled-text;
+}
+.button.primary:disabled {
+    -fx-text-fill: -atlas-muted;
+    -fx-background-color: -atlas-disabled-primary;
+}
+.label:disabled {
+    -fx-opacity: 1;
+}
+
+/* Top bar */
+.top-bar {
+    -fx-background-color: -atlas-surface;
+    -fx-alignment: center-left;
+    -fx-spacing: 14px;
+    -fx-padding: 0 34px 0 34px;
+    -fx-min-height: 76px;
+    -fx-pref-height: 76px;
+}
+.brand {
+    -fx-alignment: center-left;
+    -fx-spacing: 24px;
+    -fx-pref-width: 384px;
+}
+.brand-name {
+    -fx-font-size: 29px;
+    -fx-padding: 0 0 3px 0;
+}
+.brand-rule {
+    -fx-background-color: -atlas-rule;
+    -fx-min-width: 1px;
+    -fx-max-width: 1px;
+    -fx-max-height: 30px;
+    -fx-pref-height: 30px;
+}
+.brand-subtitle {
+    -fx-font-size: 19px;
+    -fx-padding: 0 0 3px 0;
+}
+.road-layouts {
+    -fx-pref-width: 154px;
+}
+.scenario-status {
+    -fx-font-size: 16px;
+    -fx-padding: 0 16px 3px 0;
+}
+.panel-toggle {
+    -fx-pref-width: 160px;
+}
+
+/* Workspace */
+.workspace {
+    -fx-spacing: 20px;
+    -fx-padding: 20px 32px 20px 32px;
+}
+.viewport-host {
+    -fx-background-color: -atlas-viewport;
+    -fx-background-radius: 14px;
+    -fx-min-width: 320px;
+    -fx-min-height: 180px;
+}
+.viewport-placeholder {
+    -fx-alignment: center;
+    -fx-spacing: 8px;
+}
+.placeholder-note {
+    -fx-font-size: 15px;
+}
+
+/* Status sidebar */
+.status-sidebar {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+    -fx-min-width: 320px;
+    -fx-pref-width: 320px;
+}
+.status-sidebar > .viewport {
+    -fx-background-color: transparent;
+}
+.status-cards {
+    -fx-spacing: 16px;
+}
+.card {
+    -fx-background-color: -atlas-surface;
+    -fx-background-radius: 12px;
+}
+.card-title {
+    -fx-font-size: 20px;
+}
+
+.active-phase-card {
+    -fx-padding: 18px 20px 18px 20px;
+    -fx-min-height: 158px;
+    -fx-pref-height: 158px;
+}
+.card-caption {
+    -fx-font-size: 13px;
+    -fx-min-height: 16px;
+    -fx-max-height: 16px;
+}
+.phase-status {
+    -fx-font-size: 24px;
+    -fx-padding: 9px 0 0 0;
+    /* Fixed heights here, in .card-caption and in .countdown keep the card intact with a taller fallback font. */
+    -fx-min-height: 39px;
+    -fx-max-height: 39px;
+}
+.countdown {
+    -fx-alignment: bottom-left;
+    -fx-spacing: 14px;
+    -fx-padding: 7px 0 11px 0;
+    -fx-min-height: 62px;
+    -fx-max-height: 62px;
+}
+.countdown-value {
+    -fx-font-size: 36px;
+}
+.countdown-unit {
+    -fx-font-size: 15px;
+    -fx-padding: 0 0 7px 0;
+}
+.phase-track {
+    -fx-background-color: -atlas-track;
+    -fx-background-radius: 3px;
+    -fx-min-height: 6px;
+    -fx-pref-height: 6px;
+}
+
+.allocation-card {
+    -fx-padding: 18px 18px 10px 18px;
+    -fx-spacing: 20px;
+    -fx-min-height: 276px;
+    -fx-pref-height: 276px;
+}
+.allocation-table {
+    -fx-vgap: 3px;
+}
+.table-header {
+    -fx-font-size: 13px;
+    -fx-padding: 0 0 11px 0;
+}
+.table-cell-text {
+    -fx-font-size: 15px;
+    -fx-padding: 0 0 2px 0;
+}
+/* The row line reaches 8px past the text on both sides. */
+.table-row {
+    -fx-min-height: 40px;
+    -fx-pref-height: 40px;
+    -fx-border-color: -atlas-row-rule transparent transparent transparent;
+    -fx-border-width: 1px 0 0 0;
+    -fx-border-insets: 0 -8px 0 -8px;
+}
+.table-row.first-row {
+    -fx-border-color: transparent;
+}
+
+.scoring-card {
+    -fx-padding: 18px;
+    -fx-spacing: 17px;
+    -fx-min-height: 146px;
+    -fx-pref-height: 146px;
+}
+.scoring-title {
+    -fx-font-size: 18px;
+    -fx-padding: 0 0 4px 0;
+}
+.field-name, .field-value {
+    -fx-font-size: 16px;
+}
+
+/* Playback */
+.playback-area {
+    -fx-padding: 0 32px 24px 32px;
+}
+.playback-card {
+    -fx-background-color: -atlas-surface;
+    -fx-background-radius: 14px;
+    -fx-padding: 17px 24px 12px 24px;
+    -fx-spacing: 12px;
+    -fx-min-height: 148px;
+    -fx-pref-height: 148px;
+}
+.playback-header {
+    -fx-alignment: center-left;
+    -fx-spacing: 37px;
+}
+.playback-title {
+    -fx-font-size: 19px;
+}
+.playback-note {
+    -fx-font-size: 14px;
+}
+.cycle-track {
+    -fx-background-color: -atlas-track;
+    -fx-background-radius: 6px;
+    -fx-min-height: 31px;
+    -fx-pref-height: 31px;
+}
+.playback-controls {
+    -fx-alignment: center-left;
+    -fx-spacing: 10px;
+}
+.playback-mode {
+    -fx-font-size: 15px;
+    -fx-padding: 0 0 3px 0;
+}
+.restart {
+    -fx-pref-width: 100px;
+}
+.play {
+    -fx-pref-width: 110px;
+}
+.step {
+    -fx-pref-width: 80px;
+}
+.next-phase {
+    -fx-pref-width: 135px;
+}
+.speed {
+    -fx-pref-width: 122px;
+}
