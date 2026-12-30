@@ -1,3 +1,5 @@
+package atlas.baseline;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import atlas.ScoredPhase;

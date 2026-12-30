@@ -1,3 +1,5 @@
+package atlas.baseline;
+
 import org.junit.jupiter.api.Test;
 
 class AdapterTest {

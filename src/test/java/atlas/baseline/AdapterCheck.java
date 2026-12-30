@@ -1,3 +1,5 @@
+package atlas.baseline;
+
 class AdapterCheck {
     public static void main(String[] args) { verify(); }
     static void verify() {

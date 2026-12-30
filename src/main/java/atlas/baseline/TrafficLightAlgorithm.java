@@ -1,3 +1,5 @@
+package atlas.baseline;
+
 import atlas.Allocator;
 import atlas.ScoredPhase;
 import atlas.TimingConfig;

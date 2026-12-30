@@ -1,3 +1,5 @@
+package atlas.baseline;
+
 public class Phase {
     private String name; //Label for the lane (e.g., "Phase 1")
     private int queueLength; //Number of cars waiting at the light

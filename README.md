@@ -51,7 +51,7 @@ If any phase with a positive queue has no speed, or there is no previous cycle, 
 
 `atlas.SpeedSummary` pools per-second samples (every vehicle, stationary ones included) into V and reports expected, valid, empty and dropped samples. It is a Java API only; the CLI takes one average per phase. Coverage is not yet carried into scoring: `SpeedDeficitScorer` receives only the speed, so its result does not report coverage beside the score as D03 describes. That integration is deferred until sample input reaches the simulator. No coverage threshold has been chosen. `expectedSamples` rejects cycle lengths that are not whole seconds; green times stay fractional.
 
-The original formula, 0.8*q + 0.2*min(40, v)/40, is kept in `Phase` and `TrafficLightAlgorithm` as a comparison baseline.
+The original formula, 0.8*q + 0.2*min(40, v)/40, is kept in `atlas.baseline.Phase` and `atlas.baseline.TrafficLightAlgorithm` as a comparison baseline.
 
 ## Decisions
 
@@ -61,7 +61,7 @@ The original formula, 0.8*q + 0.2*min(40, v)/40, is kept in `Phase` and `Traffic
 
 ## Code layout
 
-The `atlas` package holds scoring (`ScoringConfig`, `TrafficObservation`, `SpeedSummary`, `SpeedDeficitScorer`), allocation and results (`CyclePlan`, `PhaseInterval`), with no console dependency, for reuse by other interfaces. The `atlas.cli` package (`AtlasCLI`, `InputHandler`, `ResultFormatter`) handles the console and depends on `atlas`, never the reverse. The historical `Phase` and `TrafficLightAlgorithm` remain in the default package, where named packages cannot import them.
+The `atlas` package holds scoring (`ScoringConfig`, `TrafficObservation`, `SpeedSummary`, `SpeedDeficitScorer`), allocation and results (`CyclePlan`, `PhaseInterval`), with no console dependency, for reuse by other interfaces. The `atlas.cli` package (`AtlasCLI`, `InputHandler`, `ResultFormatter`) handles the console and depends on `atlas`, never the reverse. The `atlas.baseline` package (`Phase`, `TrafficLightAlgorithm`) holds the historical formula for comparison; it depends on `atlas`, and neither `atlas` nor `atlas.cli` uses it.
 
 Pre-M5 follow-up: the choice between fallback, alpha = 0 and D03 mode for display is made in `ResultFormatter`. Move it into the scorer's result so that a JavaFX view can reuse it.
 
