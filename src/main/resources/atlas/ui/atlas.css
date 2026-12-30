@@ -1,6 +1,6 @@
 /*
- * ATLAS dashboard, regular density. Sizes and colors come from Figma frame 6:606 (1440x900)
- * unless a comment says otherwise.
+ * ATLAS dashboard, regular density. Sizes and colors come from Figma frames 6:606, 6:683, 6:796
+ * and 6:906 (1440x900) unless a comment says otherwise.
  */
 
 /* Tokens */
@@ -14,6 +14,14 @@
     -atlas-row-rule: #e6e6e6;
     -atlas-track: #eaeaea;
     -atlas-viewport: #d7d7d7;
+    -atlas-input: #f2f2f2;
+    -atlas-table-rule: #e9e9e9;
+    -atlas-bar-track: #eeeeee;
+    /* Not in Figma: hover and pressed states */
+    -atlas-hover: #e4e4e4;
+    -atlas-pressed: #d7d7d7;
+    -atlas-dark-hover: #333333;
+    -atlas-dark-pressed: #000000;
     /* Not in Figma: disabled states */
     -atlas-disabled-text: #767676;
     -atlas-disabled-primary: #c9c9c9;
@@ -62,6 +70,22 @@
 .button.primary {
     -fx-text-fill: -atlas-surface;
     -fx-background-color: -atlas-ink;
+}
+.button:hover, .toggle-button:hover {
+    -fx-background-color: -atlas-hover;
+}
+.button:armed, .toggle-button:armed {
+    -fx-background-color: -atlas-pressed;
+}
+.toggle-button:selected {
+    -fx-text-fill: -atlas-surface;
+    -fx-background-color: -atlas-ink;
+}
+.toggle-button:selected:hover {
+    -fx-background-color: -atlas-dark-hover;
+}
+.toggle-button:selected:armed {
+    -fx-background-color: -atlas-dark-pressed;
 }
 .button:disabled, .toggle-button:disabled {
     -fx-opacity: 1;
@@ -287,4 +311,228 @@
 }
 .speed {
     -fx-pref-width: 122px;
+}
+
+/* Main column: the viewport and sidebar, with Analytics Studio below them */
+.main-column {
+    -fx-spacing: 18px;
+}
+.stage-row {
+    -fx-spacing: 20px;
+}
+
+/* Cycle summary, shown in the sidebar while Analytics Studio is open */
+.summary-card {
+    -fx-padding: 18px 20px 18px 20px;
+    -fx-spacing: 13px;
+    -fx-min-height: 202px;
+    -fx-pref-height: 202px;
+}
+.summary-card > .card-title {
+    -fx-padding: 0 0 7px 0;
+}
+
+/* Control Panel (frame 6:683). The card color is on the pane, so it stays put when scrolling. */
+.control-panel {
+    -fx-background-color: -atlas-surface;
+    -fx-background-radius: 12px;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+    -fx-min-width: 304px;
+    -fx-pref-width: 304px;
+    -fx-max-width: 304px;
+    -fx-min-height: 0;
+}
+.control-panel > .viewport {
+    -fx-background-color: transparent;
+}
+.control-content {
+    -fx-padding: 12px 14px 14px 20px;
+}
+.panel-header {
+    -fx-alignment: center-left;
+    -fx-min-height: 40px;
+    -fx-max-height: 40px;
+}
+.hide {
+    -fx-pref-width: 64px;
+}
+.panel-subtitle {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 16px;
+    -fx-padding: 11px 0 0 0;
+    -fx-min-height: 31px;
+}
+.panel-rule {
+    -fx-background-color: -atlas-rule;
+    -fx-background-insets: 16px 6px 0 0;
+    -fx-min-height: 17px;
+    -fx-max-height: 17px;
+}
+.input-headers {
+    -fx-padding: 18px 0 0 0;
+    -fx-min-height: 50px;
+    -fx-max-height: 50px;
+}
+.input-header {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 14px;
+    -fx-text-fill: -atlas-muted;
+    -fx-alignment: top-center;
+}
+.phase-header {
+    -fx-font-family: "Inter";
+    -fx-alignment: top-left;
+    -fx-pref-width: 74px;
+}
+.queue-header {
+    -fx-pref-width: 74px;
+}
+.speed-header {
+    -fx-padding: 0 0 0 32px;
+    -fx-pref-width: 106px;
+}
+.input-grid {
+    -fx-vgap: 17px;
+}
+.input-phase {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 16px;
+}
+.input-field {
+    -fx-background-color: -atlas-input;
+    -fx-background-insets: 0;
+    -fx-background-radius: 6px;
+    -fx-padding: 0;
+    -fx-alignment: center;
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 16px;
+    -fx-min-width: 74px;
+    -fx-pref-width: 74px;
+    -fx-max-width: 74px;
+    -fx-min-height: 43px;
+    -fx-pref-height: 43px;
+}
+.input-field:disabled {
+    -fx-opacity: 1;
+}
+.input-note {
+    -fx-text-fill: -atlas-muted;
+    -fx-line-spacing: 3px;
+    -fx-padding: 35px 0 0 0;
+    -fx-min-height: 76px;
+    -fx-max-height: 76px;
+    -fx-alignment: top-left;
+}
+.unavailable-note {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 13px;
+    -fx-padding: 12px 0 0 0;
+    -fx-min-height: 41px;
+    -fx-max-height: 41px;
+    -fx-alignment: top-left;
+}
+.wide {
+    -fx-min-width: 264px;
+    -fx-pref-width: 264px;
+}
+.reset-row {
+    -fx-padding: 14px 0 0 0;
+}
+
+/* Analytics Studio (frames 6:796 and 6:906) */
+.analytics-studio {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+    -fx-min-height: 218px;
+    -fx-pref-height: 218px;
+    -fx-max-height: 218px;
+}
+.analytics-studio > .viewport {
+    -fx-background-color: transparent;
+}
+.dock {
+    -fx-spacing: 18px;
+}
+.green-card {
+    -fx-padding: 18px 20px 18px 20px;
+    -fx-spacing: 21px;
+    -fx-min-width: 260px;
+    -fx-pref-width: 316px;
+}
+.measurements-card {
+    -fx-padding: 18px 23px 0 20px;
+    -fx-spacing: 16px;
+    -fx-min-width: 718px;
+    -fx-pref-width: 718px;
+    -fx-max-width: 718px;
+}
+.dock-header {
+    -fx-alignment: center-left;
+    -fx-min-height: 23px;
+    -fx-max-height: 23px;
+}
+.dock-title {
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-weight: bold;
+    -fx-font-size: 19px;
+    -fx-min-height: 23px;
+    -fx-max-height: 23px;
+}
+.dock-unit, .dock-column {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 14px;
+    -fx-text-fill: -atlas-muted;
+}
+.green-rows {
+    -fx-spacing: 17px;
+    -fx-padding: 0 4px 0 0;
+}
+.green-row {
+    -fx-alignment: center-left;
+    -fx-min-height: 20px;
+    -fx-max-height: 20px;
+}
+.green-name {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 16px;
+    -fx-min-width: 85px;
+}
+.green-track {
+    -fx-background-color: -atlas-bar-track;
+    -fx-background-radius: 4px;
+    -fx-min-height: 15px;
+    -fx-pref-height: 15px;
+    -fx-max-height: 15px;
+}
+.green-value {
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-weight: bold;
+    -fx-font-size: 16px;
+    -fx-alignment: center-right;
+    -fx-min-width: 93px;
+}
+/* Beside the Control Panel the green-time card is narrow (frame 6:906). */
+.narrow .green-name {
+    -fx-min-width: 64px;
+}
+.narrow .green-value {
+    -fx-min-width: 55px;
+}
+.measurements-table {
+    -fx-padding: 0;
+}
+.dock-column {
+    -fx-padding: 0 0 8px 0;
+}
+.measurement-row {
+    -fx-min-height: 30px;
+    -fx-pref-height: 30px;
+    -fx-border-color: -atlas-table-rule transparent transparent transparent;
+    -fx-border-width: 1px 0 0 0;
+}
+/* Sits the text 2px higher in the 30px row, as in the frame. */
+.measurements-table > .table-cell-text {
+    -fx-padding: 0 0 6px 0;
 }

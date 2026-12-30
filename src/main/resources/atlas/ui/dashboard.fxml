@@ -9,7 +9,7 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<BorderPane prefHeight="900.0" prefWidth="1440.0" stylesheets="@atlas.css"
+<BorderPane fx:controller="atlas.ui.DashboardController" prefHeight="900.0" prefWidth="1440.0" stylesheets="@atlas.css"
             xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1">
     <top>
         <HBox fx:id="topBar" styleClass="top-bar">
@@ -24,25 +24,35 @@
                 <Button fx:id="roadLayouts" disable="true" mnemonicParsing="false" styleClass="road-layouts" text="Road layouts" />
                 <Region HBox.hgrow="ALWAYS" />
                 <Label fx:id="scenarioStatus" styleClass="scenario-status" text="No scenario loaded" />
-                <ToggleButton fx:id="controlsToggle" accessibleText="Control Panel" disable="true" mnemonicParsing="false" styleClass="panel-toggle" text="+   Controls" />
-                <ToggleButton fx:id="analyticsToggle" accessibleText="Analytics Studio" disable="true" mnemonicParsing="false" styleClass="panel-toggle" text="+   Analytics" />
+                <ToggleButton fx:id="controlsToggle" accessibleText="Control Panel" mnemonicParsing="false" styleClass="panel-toggle" text="+   Controls" />
+                <ToggleButton fx:id="analyticsToggle" accessibleText="Analytics Studio" mnemonicParsing="false" styleClass="panel-toggle" text="+   Analytics" />
             </children>
         </HBox>
     </top>
     <center>
         <HBox fx:id="workspace" styleClass="workspace">
             <children>
-                <StackPane fx:id="viewportHost" styleClass="viewport-host" HBox.hgrow="ALWAYS">
+                <fx:include fx:id="controlPanel" source="control-panel.fxml" />
+                <VBox styleClass="main-column" HBox.hgrow="ALWAYS">
                     <children>
-                        <VBox styleClass="viewport-placeholder">
+                        <HBox styleClass="stage-row" VBox.vgrow="ALWAYS">
                             <children>
-                                <Label styleClass="card-title" text="Simulation placeholder" />
-                                <Label styleClass="placeholder-note" text="Intersection rendering arrives in M5.2." />
+                                <StackPane fx:id="viewportHost" styleClass="viewport-host" HBox.hgrow="ALWAYS">
+                                    <children>
+                                        <VBox styleClass="viewport-placeholder">
+                                            <children>
+                                                <Label styleClass="card-title" text="Simulation placeholder" />
+                                                <Label styleClass="placeholder-note" text="Intersection rendering arrives in M5.2." />
+                                            </children>
+                                        </VBox>
+                                    </children>
+                                </StackPane>
+                                <fx:include fx:id="statusSidebar" source="status-sidebar.fxml" />
                             </children>
-                        </VBox>
+                        </HBox>
+                        <fx:include fx:id="analyticsStudio" source="analytics-studio.fxml" />
                     </children>
-                </StackPane>
-                <fx:include source="status-sidebar.fxml" />
+                </VBox>
             </children>
         </HBox>
     </center>

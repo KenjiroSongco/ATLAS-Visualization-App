@@ -27,6 +27,39 @@
                         <Region styleClass="phase-track" />
                     </children>
                 </VBox>
+                <VBox fx:id="cycleSummaryCard" managed="false" styleClass="card, summary-card" visible="false">
+                    <children>
+                        <Label styleClass="card-title" text="Cycle summary" />
+                        <HBox>
+                            <children>
+                                <Label styleClass="field-name" text="Total green" />
+                                <Region HBox.hgrow="ALWAYS" />
+                                <Label styleClass="field-value" text="—" />
+                            </children>
+                        </HBox>
+                        <HBox>
+                            <children>
+                                <Label styleClass="field-name" text="Clearance" />
+                                <Region HBox.hgrow="ALWAYS" />
+                                <Label styleClass="field-value" text="—" />
+                            </children>
+                        </HBox>
+                        <HBox>
+                            <children>
+                                <Label styleClass="field-name" text="Cycle duration" />
+                                <Region HBox.hgrow="ALWAYS" />
+                                <Label styleClass="field-value" text="—" />
+                            </children>
+                        </HBox>
+                        <HBox>
+                            <children>
+                                <Label styleClass="field-name" text="Initial queue" />
+                                <Region HBox.hgrow="ALWAYS" />
+                                <Label styleClass="field-value" text="—" />
+                            </children>
+                        </HBox>
+                    </children>
+                </VBox>
                 <VBox fx:id="allocationCard" styleClass="card, allocation-card">
                     <children>
                         <Label styleClass="card-title" text="Phase allocation" />

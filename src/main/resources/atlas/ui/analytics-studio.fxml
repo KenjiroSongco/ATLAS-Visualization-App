@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<ScrollPane fx:id="analyticsStudio" fitToHeight="true" fitToWidth="true" vbarPolicy="NEVER" styleClass="analytics-studio"
+            xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1">
+    <content>
+        <HBox styleClass="dock">
+            <children>
+                <VBox fx:id="greenTimeCard" styleClass="card, green-card" HBox.hgrow="ALWAYS">
+                    <children>
+                        <HBox styleClass="dock-header">
+                            <children>
+                                <Label minWidth="-Infinity" styleClass="dock-title" text="Green time by phase" />
+                                <Region HBox.hgrow="ALWAYS" />
+                                <Label styleClass="dock-unit" text="Seconds" />
+                            </children>
+                        </HBox>
+                        <VBox styleClass="green-rows">
+                            <children>
+                                <HBox styleClass="green-row">
+                                    <children>
+                                        <Label styleClass="green-name" text="North" />
+                                        <Region fx:id="northBar" styleClass="green-track" HBox.hgrow="ALWAYS" />
+                                        <Label styleClass="green-value" text="—" />
+                                    </children>
+                                </HBox>
+                                <HBox styleClass="green-row">
+                                    <children>
+                                        <Label styleClass="green-name" text="East" />
+                                        <Region fx:id="eastBar" styleClass="green-track" HBox.hgrow="ALWAYS" />
+                                        <Label styleClass="green-value" text="—" />
+                                    </children>
+                                </HBox>
+                                <HBox styleClass="green-row">
+                                    <children>
+                                        <Label styleClass="green-name" text="South" />
+                                        <Region fx:id="southBar" styleClass="green-track" HBox.hgrow="ALWAYS" />
+                                        <Label styleClass="green-value" text="—" />
+                                    </children>
+                                </HBox>
+                                <HBox styleClass="green-row">
+                                    <children>
+                                        <Label styleClass="green-name" text="West" />
+                                        <Region fx:id="westBar" styleClass="green-track" HBox.hgrow="ALWAYS" />
+                                        <Label styleClass="green-value" text="—" />
+                                    </children>
+                                </HBox>
+                            </children>
+                        </VBox>
+                    </children>
+                </VBox>
+                <VBox fx:id="measurementsCard" styleClass="card, measurements-card">
+                    <children>
+                        <Label styleClass="dock-title" text="Traffic measurements" />
+                        <GridPane styleClass="measurements-table">
+                            <columnConstraints>
+                                <ColumnConstraints prefWidth="120.0" />
+                                <ColumnConstraints halignment="RIGHT" prefWidth="95.0" />
+                                <ColumnConstraints halignment="RIGHT" prefWidth="143.0" />
+                                <ColumnConstraints halignment="RIGHT" prefWidth="151.0" />
+                                <ColumnConstraints halignment="RIGHT" prefWidth="166.0" />
+                            </columnConstraints>
+                            <children>
+                                <Label styleClass="dock-column" text="Phase" />
+                                <Label styleClass="dock-column" text="Queue" GridPane.columnIndex="1" />
+                                <Label styleClass="dock-column" text="Speed (km/h)" GridPane.columnIndex="2" />
+                                <Label styleClass="dock-column" text="Priority" GridPane.columnIndex="3" />
+                                <Label styleClass="dock-column" text="Green (s)" GridPane.columnIndex="4" />
+                                <Region styleClass="measurement-row" GridPane.columnSpan="5" GridPane.rowIndex="1" />
+                                <Label styleClass="table-cell-text" text="North" GridPane.rowIndex="1" />
+                                <Label styleClass="table-cell-text" text="—" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                                <Label styleClass="table-cell-text" text="—" GridPane.columnIndex="2" GridPane.rowIndex="1" />
+                                <Label styleClass="table-cell-text" text="—" GridPane.columnIndex="3" GridPane.rowIndex="1" />
+                                <Label styleClass="table-cell-text" text="—" GridPane.columnIndex="4" GridPane.rowIndex="1" />
+                                <Region styleClass="measurement-row" GridPane.columnSpan="5" GridPane.rowIndex="2" />
+                                <Label styleClass="table-cell-text" text="East" GridPane.rowIndex="2" />
+                                <Label styleClass="table-cell-text" text="—" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                                <Label styleClass="table-cell-text" text="—" GridPane.columnIndex="2" GridPane.rowIndex="2" />
+                                <Label styleClass="table-cell-text" text="—" GridPane.columnIndex="3" GridPane.rowIndex="2" />
+                                <Label styleClass="table-cell-text" text="—" GridPane.columnIndex="4" GridPane.rowIndex="2" />
+                                <Region styleClass="measurement-row" GridPane.columnSpan="5" GridPane.rowIndex="3" />
+                                <Label styleClass="table-cell-text" text="South" GridPane.rowIndex="3" />
+                                <Label styleClass="table-cell-text" text="—" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+                                <Label styleClass="table-cell-text" text="—" GridPane.columnIndex="2" GridPane.rowIndex="3" />
+                                <Label styleClass="table-cell-text" text="—" GridPane.columnIndex="3" GridPane.rowIndex="3" />
+                                <Label styleClass="table-cell-text" text="—" GridPane.columnIndex="4" GridPane.rowIndex="3" />
+                                <Region styleClass="measurement-row" GridPane.columnSpan="5" GridPane.rowIndex="4" />
+                                <Label styleClass="table-cell-text" text="West" GridPane.rowIndex="4" />
+                                <Label styleClass="table-cell-text" text="—" GridPane.columnIndex="1" GridPane.rowIndex="4" />
+                                <Label styleClass="table-cell-text" text="—" GridPane.columnIndex="2" GridPane.rowIndex="4" />
+                                <Label styleClass="table-cell-text" text="—" GridPane.columnIndex="3" GridPane.rowIndex="4" />
+                                <Label styleClass="table-cell-text" text="—" GridPane.columnIndex="4" GridPane.rowIndex="4" />
+                            </children>
+                        </GridPane>
+                    </children>
+                </VBox>
+            </children>
+        </HBox>
+    </content>
+</ScrollPane>

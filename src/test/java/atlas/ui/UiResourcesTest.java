@@ -19,8 +19,8 @@ import org.w3c.dom.Element;
 
 /** Checks that the FXML, CSS and font files fit together. JavaFX is never started. */
 class UiResourcesTest {
-    private static final List<String> VIEWS =
-            List.of("dashboard.fxml", "status-sidebar.fxml", "playback-bar.fxml");
+    private static final List<String> VIEWS = List.of("dashboard.fxml", "control-panel.fxml",
+            "analytics-studio.fxml", "status-sidebar.fxml", "playback-bar.fxml");
     private static final String FX = "http://javafx.com/fxml/1";
 
     private static byte[] bytes(String name) throws IOException {
@@ -83,7 +83,7 @@ class UiResourcesTest {
                     stylesheets++;
                 }
             }
-        assertEquals(Set.of("status-sidebar.fxml", "playback-bar.fxml"), included);
+        assertEquals(Set.copyOf(VIEWS.subList(1, VIEWS.size())), included);
         assertEquals(1, stylesheets);
     }
 
@@ -95,13 +95,35 @@ class UiResourcesTest {
             if (name.isEmpty()) continue;
             controllers++;
             Set<String> ids = new HashSet<>();
-            for (Element element : elements) ids.add(element.getAttributeNS(FX, "id"));
+            for (Element element : elements) {
+                ids.add(element.getAttributeNS(FX, "id"));
+                // FXMLLoader injects an included file's controller as "<fx:id>Controller".
+                if (element.getNodeName().equals("fx:include"))
+                    ids.add(element.getAttributeNS(FX, "id") + "Controller");
+            }
             var controller = Class.forName(name, false, getClass().getClassLoader());
             for (var field : controller.getDeclaredFields())
                 if (field.isAnnotationPresent(FXML.class))
                     assertTrue(ids.contains(field.getName()), view + " has no " + field.getName());
         }
-        assertEquals(1, controllers);
+        assertEquals(3, controllers);
+    }
+
+    @Test void everyActionHandlerExistsOnItsController() throws Exception {
+        int handlers = 0;
+        for (String view : VIEWS) {
+            List<Element> elements = elements(view);
+            for (Element element : elements) {
+                String handler = element.getAttribute("onAction");
+                if (handler.isEmpty()) continue;
+                handlers++;
+                var controller = Class.forName(elements.get(0).getAttributeNS(FX, "controller"),
+                        false, getClass().getClassLoader());
+                assertDoesNotThrow(() -> controller.getDeclaredMethod(handler.substring(1)),
+                        view + " " + handler);
+            }
+        }
+        assertEquals(1, handlers);
     }
 
     @Test void theViewportHostIsReadyForTheRenderer() throws Exception {
