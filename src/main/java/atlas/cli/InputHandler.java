@@ -1,3 +1,5 @@
+package atlas.cli;
+
 import atlas.TimingConfig;
 import java.io.PrintStream;
 import java.util.Collection;

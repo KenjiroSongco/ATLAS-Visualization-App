@@ -191,7 +191,8 @@ class SpeedDeficitScorerTest {
     @Test void resultIsImmutable() {
         List<ScoredPhase> phases = new ArrayList<>(List.of(new ScoredPhase("N", 1)));
         List<String> reasons = new ArrayList<>(List.of("reason"));
-        var result = new SpeedDeficitScorer.Result(phases, reasons);
+        var result = new SpeedDeficitScorer.Result(phases,
+                ScoringMode.QUEUE_ONLY_FALLBACK, reasons);
         phases.clear();
         reasons.clear();
         assertEquals(1, result.phases().size());

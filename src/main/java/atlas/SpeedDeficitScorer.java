@@ -10,11 +10,18 @@ import java.util.List;
 public final class SpeedDeficitScorer {
     private SpeedDeficitScorer() {}
 
-    /** Scores in input order. A non-empty reason list means every phase was scored P = Q. */
-    public record Result(List<ScoredPhase> phases, List<String> fallbackReasons) {
+    /**
+     * Scores in input order, with the behavior that produced them. There are fallback reasons
+     * exactly when the mode is QUEUE_ONLY_FALLBACK, and then every phase was scored P = Q.
+     */
+    public record Result(List<ScoredPhase> phases, ScoringMode mode, List<String> fallbackReasons) {
         public Result {
             phases = List.copyOf(phases);
             fallbackReasons = List.copyOf(fallbackReasons);
+            if (mode == null) throw new IllegalArgumentException("Missing scoring mode");
+            if ((mode == ScoringMode.QUEUE_ONLY_FALLBACK) == fallbackReasons.isEmpty())
+                throw new IllegalArgumentException(
+                        "Fallback reasons do not match the scoring mode " + mode);
         }
 
         public boolean fallbackApplied() {
@@ -49,6 +56,9 @@ public final class SpeedDeficitScorer {
             }
             scored.add(new ScoredPhase(o.label(), score));
         }
-        return new Result(scored, reasons);
+        ScoringMode mode = !reasons.isEmpty() ? ScoringMode.QUEUE_ONLY_FALLBACK
+                : config.alpha() == 0 ? ScoringMode.CONFIGURED_QUEUE_ONLY
+                : ScoringMode.SPEED_DEFICIT;
+        return new Result(scored, mode, reasons);
     }
 }
