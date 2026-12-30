@@ -9,14 +9,9 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.Callable;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
-import javafx.application.Platform;
-import javafx.fxml.FXMLLoader;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
-import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Labeled;
 import javafx.scene.control.ScrollPane;
@@ -24,7 +19,6 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.text.Text;
 import javax.imageio.ImageIO;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
@@ -49,30 +43,15 @@ class DashboardUiTest {
     private static Scene fallback;
 
     private static <T> T onFx(Callable<T> work) throws Exception {
-        var result = new CompletableFuture<T>();
-        Platform.runLater(() -> {
-            try {
-                result.complete(work.call());
-            } catch (Throwable t) {
-                result.completeExceptionally(t);
-            }
-        });
-        return result.get(20, TimeUnit.SECONDS);
+        return Fx.on(work);
     }
 
     private static Scene scene(double width, double height) throws IOException {
-        var loader = new FXMLLoader(AtlasApp.resource(AtlasApp.DASHBOARD));
-        Parent root = loader.load();
-        Scene scene = new Scene(root, width, height);
-        scene.setUserData(loader.getController());
-        layout(scene);
-        return scene;
+        return Fx.scene(width, height);
     }
 
-    /** Applies the CSS and the layout, twice because scroll bars appear after a first pass. */
     private static void layout(Scene scene) {
-        scene.snapshot(null);
-        scene.snapshot(null);
+        Fx.layout(scene);
     }
 
     private static PanelState panels(Scene scene) {
@@ -83,6 +62,7 @@ class DashboardUiTest {
         Node node = scene.lookup("#" + id);
         assertNotNull(node, id);
         ((javafx.scene.control.ButtonBase) node).fire();
+        Fx.finishTransitions(scene);
         layout(scene);
     }
 
@@ -125,18 +105,9 @@ class DashboardUiTest {
 
     @BeforeAll static void start() throws Exception {
         Files.createDirectories(SHOTS);
-        var started = new CompletableFuture<Void>();
-        Platform.startup(() -> started.complete(null));
-        started.get(20, TimeUnit.SECONDS);
-        Platform.setImplicitExit(false);
         // Built before Inter is loaded, so it shows what a font failure would look like.
-        fallback = onFx(() -> scene(1440, 900));
+        fallback = Fx.start();
         onFx(() -> { save(fallback, "fallback-font-1440x900.png"); return null; });
-        assertEquals(List.of(), onFx(AtlasApp::loadFonts), "fonts that did not load");
-    }
-
-    @AfterAll static void stop() {
-        Platform.exit();
     }
 
     @Test void theBaseStateMatchesFigmaWithinTwoPixels() throws Exception {

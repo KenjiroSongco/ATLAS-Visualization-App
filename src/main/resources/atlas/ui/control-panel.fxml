@@ -20,7 +20,7 @@
                     <children>
                         <Label minWidth="-Infinity" styleClass="card-title" text="Scenario inputs" />
                         <Region HBox.hgrow="ALWAYS" />
-                        <Button fx:id="hideButton" mnemonicParsing="false" onAction="#hide" styleClass="hide" text="Hide" />
+                        <Button fx:id="hideButton" accessibleText="Hide Control Panel" mnemonicParsing="false" onAction="#hide" styleClass="hide" text="Hide" />
                     </children>
                 </HBox>
                 <Label styleClass="panel-subtitle" text="Traffic measurements" />

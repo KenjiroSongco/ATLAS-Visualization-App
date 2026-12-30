@@ -25,6 +25,8 @@
     /* Not in Figma: disabled states */
     -atlas-disabled-text: #767676;
     -atlas-disabled-primary: #c9c9c9;
+    /* Not in Figma: keyboard focus */
+    -atlas-focus: #1f5fbf;
 
     -fx-font-family: "Inter";
     -fx-font-size: 15px;
@@ -87,13 +89,33 @@
 .toggle-button:selected:armed {
     -fx-background-color: -atlas-dark-pressed;
 }
+.button.primary:hover {
+    -fx-background-color: -atlas-dark-hover;
+}
+.button.primary:armed {
+    -fx-background-color: -atlas-dark-pressed;
+}
 .button:disabled, .toggle-button:disabled {
     -fx-opacity: 1;
     -fx-text-fill: -atlas-disabled-text;
 }
+/* The pointer changes nothing on a disabled button. */
+.button:disabled:hover, .toggle-button:disabled:hover {
+    -fx-background-color: -atlas-control;
+}
 .button.primary:disabled {
     -fx-text-fill: -atlas-muted;
     -fx-background-color: -atlas-disabled-primary;
+}
+/*
+ * Keyboard focus: a 2px ring with a 2px gap, drawn outside the control so nothing moves. It follows
+ * :keyboard rather than :focus-visible, which stays off when focus is handed back from a panel.
+ */
+.root:keyboard .button:focused, .root:keyboard .toggle-button:focused {
+    -fx-border-color: -atlas-focus;
+    -fx-border-width: 2px;
+    -fx-border-insets: -4px;
+    -fx-border-radius: 11px;
 }
 .label:disabled {
     -fx-opacity: 1;
@@ -321,6 +343,17 @@
     -fx-spacing: 20px;
 }
 
+/* Sliding panels. A reveal's padding is the gap to the panel's neighbour, and grows with it. */
+.reveals {
+    -fx-spacing: 0px;
+}
+.control-drawer {
+    -fx-padding: 0 20px 0 0;
+}
+.analytics-drawer {
+    -fx-padding: 18px 0 0 0;
+}
+
 /* Cycle summary, shown in the sidebar while Analytics Studio is open */
 .summary-card {
     -fx-padding: 18px 20px 18px 20px;
@@ -512,13 +545,6 @@
     -fx-font-size: 16px;
     -fx-alignment: center-right;
     -fx-min-width: 93px;
-}
-/* Beside the Control Panel the green-time card is narrow (frame 6:906). */
-.narrow .green-name {
-    -fx-min-width: 64px;
-}
-.narrow .green-value {
-    -fx-min-width: 55px;
 }
 .measurements-table {
     -fx-padding: 0;

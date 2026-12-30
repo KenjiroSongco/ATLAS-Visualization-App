@@ -35,6 +35,10 @@ public class AtlasApp extends Application {
         Parent root = FXMLLoader.load(resource(DASHBOARD));
         stage.setTitle(TITLE);
         stage.setScene(new Scene(root, DESIGN_WIDTH, DESIGN_HEIGHT));
+        // Otherwise JavaFX focuses the first toggle on the first frame, before any focus ring shows:
+        // Space would press it and the first Tab would pass it by. The root does nothing and is not a
+        // Tab stop. This runs once, so focus is kept when the window is left and returned to.
+        root.requestFocus();
         Rectangle2D screen = Screen.getPrimary().getVisualBounds();
         if (screen.getWidth() < DESIGN_WIDTH || screen.getHeight() < DESIGN_HEIGHT)
             stage.setMaximized(true);
