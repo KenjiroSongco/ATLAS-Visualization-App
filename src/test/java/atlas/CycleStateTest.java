@@ -221,6 +221,14 @@ class CycleStateTest {
         assertMalformed(first, new PhaseInterval("E", 1, 10, 15, 25, Double.POSITIVE_INFINITY));
     }
 
+    @Test void boundariesAreComparedWithoutTolerance() {
+        PhaseInterval first = new PhaseInterval("N", 1, 10, 0, 10, 15);
+        CyclePlan exact = new CyclePlan(List.of(first, new PhaseInterval("E", 1, 10, 15.0, 25, 30)));
+        assertState(exact, 15.0, 1, GREEN);
+        assertMalformed(first, new PhaseInterval("E", 1, 10, Math.nextUp(15.0), 25, 30));
+        assertMalformed(first, new PhaseInterval("E", 1, 10, Math.nextDown(15.0), 25, 30));
+    }
+
     private static void assertMalformed(PhaseInterval... intervals) {
         CyclePlan plan = new CyclePlan(List.of(intervals));
         assertThrows(IllegalStateException.class, () -> plan.stateAt(1), plan::toString);
