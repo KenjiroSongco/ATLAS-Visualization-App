@@ -52,19 +52,26 @@ final class ResultFormatter {
     /** Says which scoring behavior produced the traffic-mode scores. */
     static String scoring(SpeedDeficitScorer.Result result, ScoringConfig config) {
         StringBuilder out = new StringBuilder();
-        if (result.fallbackApplied()) {
-            append(out, "%nScoring: queue-only fallback; every score equals its queue length%n");
-            for (String reason : result.fallbackReasons()) {
-                append(out, "Fallback reason: %s%n", reason);
+        // A switch expression, so that a new mode cannot be added without wording for it.
+        return switch (result.mode()) {
+            case QUEUE_ONLY_FALLBACK -> {
+                append(out, "%nScoring: queue-only fallback; every score equals its queue length%n");
+                for (String reason : result.fallbackReasons()) {
+                    append(out, "Fallback reason: %s%n", reason);
+                }
+                yield out.toString();
             }
-        } else if (config.alpha() == 0) {
-            append(out, "%nScoring: configured queue-only scoring (alpha = 0)%n");
-        } else {
-            append(out, "%nScoring: D03 speed-deficit model (experimental), "
-                    + "reference speed %s km/h, alpha %s%n",
-                    setting(config.referenceSpeed()), setting(config.alpha()));
-        }
-        return out.toString();
+            case CONFIGURED_QUEUE_ONLY -> {
+                append(out, "%nScoring: configured queue-only scoring (alpha = 0)%n");
+                yield out.toString();
+            }
+            case SPEED_DEFICIT -> {
+                append(out, "%nScoring: D03 speed-deficit model (experimental), "
+                        + "reference speed %s km/h, alpha %s%n",
+                        setting(config.referenceSpeed()), setting(config.alpha()));
+                yield out.toString();
+            }
+        };
     }
 
     static String scoringSettings(ScoringConfig config) {
