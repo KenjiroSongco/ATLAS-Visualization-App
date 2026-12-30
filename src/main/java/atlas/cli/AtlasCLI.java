@@ -1,3 +1,5 @@
+package atlas.cli;
+
 import atlas.CyclePlan;
 import atlas.ScoredPhase;
 import atlas.ScoringConfig;

@@ -14,7 +14,7 @@ Build from the repository root with a full JDK 21 or newer and Maven. The projec
 
 ~~~powershell
 mvn clean test
-java -cp target/classes AtlasCLI
+java -cp target/classes atlas.cli.AtlasCLI
 ~~~
 
 ## Using the CLI
@@ -61,7 +61,7 @@ The original formula, 0.8*q + 0.2*min(40, v)/40, is kept in `Phase` and `Traffic
 
 ## Code layout
 
-The `atlas` package holds scoring (`ScoringConfig`, `TrafficObservation`, `SpeedSummary`, `SpeedDeficitScorer`), allocation and results (`CyclePlan`, `PhaseInterval`), with no console dependency, for reuse by other interfaces. `AtlasCLI`, `InputHandler` and `ResultFormatter` handle the console. The historical `Phase` and `TrafficLightAlgorithm` remain in the default package, where named packages cannot import them.
+The `atlas` package holds scoring (`ScoringConfig`, `TrafficObservation`, `SpeedSummary`, `SpeedDeficitScorer`), allocation and results (`CyclePlan`, `PhaseInterval`), with no console dependency, for reuse by other interfaces. The `atlas.cli` package (`AtlasCLI`, `InputHandler`, `ResultFormatter`) handles the console and depends on `atlas`, never the reverse. The historical `Phase` and `TrafficLightAlgorithm` remain in the default package, where named packages cannot import them.
 
 Pre-M5 follow-up: the choice between fallback, alpha = 0 and D03 mode for display is made in `ResultFormatter`. Move it into the scorer's result so that a JavaFX view can reuse it.
 

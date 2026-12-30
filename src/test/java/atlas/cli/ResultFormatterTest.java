@@ -1,3 +1,5 @@
+package atlas.cli;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 import atlas.CyclePlan;
