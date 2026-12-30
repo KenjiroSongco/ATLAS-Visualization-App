@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<VBox alignment="CENTER" prefHeight="600.0" prefWidth="960.0" spacing="12.0"
+      xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1">
+    <children>
+        <Label text="ATLAS">
+            <font>
+                <Font size="29.0" />
+            </font>
+        </Label>
+        <Label text="Signal simulator" />
+        <Label text="Temporary placeholder: the dashboard has not been built yet." />
+    </children>
+</VBox>
