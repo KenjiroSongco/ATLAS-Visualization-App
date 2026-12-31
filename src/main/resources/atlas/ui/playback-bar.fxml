@@ -4,28 +4,30 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<VBox fx:id="playbackCard" styleClass="playback-card" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1">
+<VBox fx:id="playbackCard" styleClass="playback-card" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="atlas.ui.PlaybackBarController">
     <children>
         <HBox styleClass="playback-header">
             <children>
                 <Label minWidth="-Infinity" styleClass="playback-title" text="Cycle timeline" />
-                <Label styleClass="playback-note" text="Playback is not available yet. It arrives in M5.3." />
+                <Label fx:id="noteLabel" styleClass="playback-note" text="Press Play to run the traffic demo." />
                 <Region HBox.hgrow="ALWAYS" />
-                <Label minWidth="-Infinity" styleClass="playback-title" text="—  /  — s" />
+                <Label fx:id="timeLabel" minWidth="-Infinity" styleClass="playback-title" text="—  /  — s" />
             </children>
         </HBox>
-        <Region fx:id="cycleTrack" styleClass="cycle-track" />
+        <StackPane fx:id="cycleTrack" styleClass="cycle-track" />
         <HBox styleClass="playback-controls">
             <children>
-                <Button fx:id="restartButton" disable="true" mnemonicParsing="false" styleClass="restart" text="Restart" />
-                <Button fx:id="playButton" disable="true" mnemonicParsing="false" styleClass="primary, play" text="Play" />
-                <Button fx:id="stepButton" disable="true" mnemonicParsing="false" styleClass="step" text="+1 s" />
-                <Button fx:id="nextPhaseButton" disable="true" mnemonicParsing="false" styleClass="next-phase" text="Next phase" />
-                <Button fx:id="speedButton" accessibleText="Playback speed" disable="true" mnemonicParsing="false" styleClass="speed" text="Speed   —" />
+                <Button fx:id="restartButton" disable="true" mnemonicParsing="false" onAction="#restart" styleClass="restart" text="Restart" />
+                <Button fx:id="playButton" mnemonicParsing="false" onAction="#togglePlay" styleClass="primary, play" text="Play" />
+                <Button fx:id="stepButton" disable="true" mnemonicParsing="false" onAction="#stepSecond" styleClass="step" text="+1 s" />
+                <Button fx:id="nextPhaseButton" disable="true" mnemonicParsing="false" onAction="#nextPhase" styleClass="next-phase" text="Next phase" />
+                <Button fx:id="speedButton" accessibleText="Playback speed" disable="true" mnemonicParsing="false" onAction="#cycleSpeed" styleClass="speed" text="Speed   —" />
                 <Region HBox.hgrow="ALWAYS" />
-                <Label styleClass="playback-mode" text="No cycle loaded" />
+                <Label fx:id="modeLabel" styleClass="playback-mode" text="No cycle loaded" />
             </children>
         </HBox>
     </children>

@@ -43,6 +43,12 @@ public final class ViewportPane extends Region {
         requestLayout();
     }
 
+    /** Draws again with the next layout, for a painter that would now draw something else. */
+    public void repaint() {
+        painterChanged = true;
+        requestLayout();
+    }
+
     public View view() {
         return view;
     }

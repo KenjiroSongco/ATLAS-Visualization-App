@@ -106,7 +106,7 @@ class UiResourcesTest {
                 if (field.isAnnotationPresent(FXML.class))
                     assertTrue(ids.contains(field.getName()), view + " has no " + field.getName());
         }
-        assertEquals(3, controllers);
+        assertEquals(4, controllers);
     }
 
     @Test void everyActionHandlerExistsOnItsController() throws Exception {
@@ -123,7 +123,7 @@ class UiResourcesTest {
                         view + " " + handler);
             }
         }
-        assertEquals(1, handlers);
+        assertEquals(6, handlers, "Hide and the five playback buttons");
     }
 
     @Test void theViewportHostIsReadyForTheRenderer() throws Exception {

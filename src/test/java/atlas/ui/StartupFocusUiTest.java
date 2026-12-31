@@ -114,6 +114,9 @@ class StartupFocusUiTest {
 
     @Test void shiftTabFirstGoesToTheLastControl() throws Exception {
         press(KeyCode.TAB, true, false);
+        assertEquals("playButton", focused());
+        assertTrue(ringOn("playButton"));
+        press(KeyCode.TAB, true, false);
         assertEquals("viewportHost", focused());
         assertTrue(ringOn("viewportHost"));
     }

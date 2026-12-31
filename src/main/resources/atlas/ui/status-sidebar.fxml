@@ -6,6 +6,7 @@
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
 <ScrollPane fx:id="statusSidebar" accessibleText="Cycle status" fitToHeight="true" fitToWidth="true" hbarPolicy="NEVER" styleClass="scroll-area, status-sidebar"
@@ -17,14 +18,18 @@
                 <VBox fx:id="activePhaseCard" styleClass="card, active-phase-card">
                     <children>
                         <Label styleClass="card-caption" text="ACTIVE PHASE" />
-                        <Label styleClass="phase-status" text="No active phase" />
+                        <Label fx:id="phaseStatusLabel" styleClass="phase-status" text="No active phase" />
                         <HBox styleClass="countdown">
                             <children>
-                                <Label styleClass="countdown-value" text="— s" />
+                                <Label fx:id="countdownLabel" styleClass="countdown-value" text="— s" />
                                 <Label styleClass="countdown-unit" text="remaining" />
                             </children>
                         </HBox>
-                        <Region styleClass="phase-track" />
+                        <StackPane fx:id="phaseTrack" styleClass="phase-track">
+                            <children>
+                                <Region fx:id="phaseProgress" styleClass="phase-progress" />
+                            </children>
+                        </StackPane>
                     </children>
                 </VBox>
                 <VBox fx:id="cycleSummaryCard" managed="false" styleClass="card, summary-card" visible="false">
@@ -34,21 +39,21 @@
                             <children>
                                 <Label styleClass="field-name" text="Total green" />
                                 <Region HBox.hgrow="ALWAYS" />
-                                <Label styleClass="field-value" text="—" />
+                                <Label fx:id="totalGreenLabel" styleClass="field-value" text="—" />
                             </children>
                         </HBox>
                         <HBox>
                             <children>
                                 <Label styleClass="field-name" text="Clearance" />
                                 <Region HBox.hgrow="ALWAYS" />
-                                <Label styleClass="field-value" text="—" />
+                                <Label fx:id="totalClearanceLabel" styleClass="field-value" text="—" />
                             </children>
                         </HBox>
                         <HBox>
                             <children>
                                 <Label styleClass="field-name" text="Cycle duration" />
                                 <Region HBox.hgrow="ALWAYS" />
-                                <Label styleClass="field-value" text="—" />
+                                <Label fx:id="cycleDurationLabel" styleClass="field-value" text="—" />
                             </children>
                         </HBox>
                         <HBox>
@@ -63,7 +68,7 @@
                 <VBox fx:id="allocationCard" styleClass="card, allocation-card">
                     <children>
                         <Label styleClass="card-title" text="Phase allocation" />
-                        <GridPane styleClass="allocation-table">
+                        <GridPane fx:id="allocationTable" styleClass="allocation-table">
                             <columnConstraints>
                                 <ColumnConstraints hgrow="ALWAYS" minWidth="44.0" prefWidth="73.0" />
                                 <ColumnConstraints halignment="RIGHT" minWidth="44.0" prefWidth="60.0" />

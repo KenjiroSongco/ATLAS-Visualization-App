@@ -50,7 +50,7 @@
     <bottom>
         <StackPane styleClass="playback-area">
             <children>
-                <fx:include source="playback-bar.fxml" />
+                <fx:include fx:id="playbackCard" source="playback-bar.fxml" />
             </children>
         </StackPane>
     </bottom>

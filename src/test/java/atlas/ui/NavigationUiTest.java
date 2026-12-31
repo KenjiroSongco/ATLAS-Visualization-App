@@ -35,12 +35,16 @@ import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Zooming and panning the viewport with the mouse and the keyboard, in the whole dashboard. */
 @EnabledIfSystemProperty(named = "atlas.ui.tests", matches = "true",
         disabledReason = "graphical test; enable with -Datlas.ui.tests=true")
 class NavigationUiTest {
     private static final Point ORIGIN = new Point(0, 0);
+    /** As close as possible, away from the centre and from the limits. */
+    private static final View CLOSE_UP = new View(4, new Point(15, -10));
     private static final PseudoClass FOCUSED = PseudoClass.getPseudoClass("focused");
 
     @BeforeAll static void start() throws Exception {
@@ -121,10 +125,15 @@ class NavigationUiTest {
         mouse(scene, MouseEvent.MOUSE_CLICKED, fromMiddle(scene, 5, 5), button, clicks, false, false, still);
     }
 
-    private static void key(Scene scene, KeyCode code, boolean shift, boolean control) {
+    /** Only the key itself. Unlike key, leaves a held transition where it is. */
+    private static void strike(Scene scene, KeyCode code, boolean shift, boolean control) {
         for (var type : List.of(KeyEvent.KEY_PRESSED, KeyEvent.KEY_RELEASED))
             Event.fireEvent(scene.getFocusOwner(),
                     new KeyEvent(type, "", "", code, shift, control, false, false));
+    }
+
+    private static void key(Scene scene, KeyCode code, boolean shift, boolean control) {
+        strike(scene, code, shift, control);
         finishTransitions(scene);
         layout(scene);
     }
@@ -375,6 +384,136 @@ class NavigationUiTest {
         assertEquals(chosen.camera(viewport(scene).getWidth(), viewport(scene).getHeight()),
                 recorder.last(), what);
         assertEquals(bounds(scene, "viewportHost").getWidth(), recorder.last().width(), 1, what);
+    }
+
+    private static void tabToViewport(Scene scene, String what) {
+        node(scene, "controlsToggle").requestFocus();
+        for (int i = 0; i < 5 && !"viewportHost".equals(scene.getFocusOwner().getId()); i++)
+            key(scene, KeyCode.TAB);
+        assertEquals("viewportHost", scene.getFocusOwner().getId(), what + " reached with Tab");
+    }
+
+    /** Bit 0 opens the Control Panel and bit 1 Analytics. */
+    @ParameterizedTest(name = "panels {0}")
+    @ValueSource(ints = {0, 1, 2, 3})
+    void everyDensityKeepsTheViewAndLetsItBeMovedAndReset(int panels) throws Exception {
+        inWindow(1280, 700, scene -> {
+            controller(scene).panels().controlsOpenProperty().set((panels & 1) == 1);
+            controller(scene).panels().analyticsOpenProperty().set(panels >= 2);
+            finishTransitions(scene);
+            var recorder = watchRedraws(scene);
+            tabToViewport(scene, "at first");
+            for (View chosen : List.of(View.FIT, CLOSE_UP)) {
+                viewport(scene).setView(chosen);
+                // Regular, compact, constrained and back.
+                for (double[] size : new double[][] {{1440, 900}, {1280, 700}, {1008, 488}, {1440, 900}}) {
+                    String what = chosen.zoom() + "x at " + (int) size[0];
+                    resize(scene, size[0], size[1]);
+                    assertShows(scene, chosen, recorder, what);
+                    assertEquals("viewportHost", scene.getFocusOwner().getId(), what + " keeps the focus");
+
+                    double edge = 30 - 30 / chosen.zoom();
+                    press(scene, fromMiddle(scene, 0, 0));
+                    drag(scene, fromMiddle(scene, 10_000, 10_000));
+                    assertPoint(new Point(-edge, -edge), view(scene).centre(), what + " north-west");
+                    drag(scene, fromMiddle(scene, -10_000, -10_000));
+                    assertPoint(new Point(edge, edge), view(scene).centre(), what + " south-east");
+                    release(scene, fromMiddle(scene, -10_000, -10_000));
+
+                    key(scene, KeyCode.DIGIT0);
+                    assertShows(scene, View.FIT, recorder, what + " reset");
+                    tabToViewport(scene, what);
+                    setView(scene, chosen.zoom(), chosen.centre());
+                }
+            }
+        });
+    }
+
+    @Test void aDragCarriesOnWhenTheWindowIsResized() throws Exception {
+        inWindow(1280, 700, scene -> {
+            Node host = node(scene, "viewportHost");
+            host.requestFocus();
+            viewport(scene).setView(CLOSE_UP);
+            var recorder = watchRedraws(scene);
+            Point2D at = fromMiddle(scene, 60, 0);
+            press(scene, at);
+            for (double[] size : new double[][] {{1008, 488}, {1440, 900}, {1280, 700}}) {
+                String what = (int) size[0] + " wide";
+                View before = view(scene);
+                resize(scene, size[0], size[1]);
+                assertShows(scene, before, recorder, what);
+                drag(scene, at);
+                assertEquals(before, view(scene), what + ", the pointer did not move");
+
+                double scale = recorder.last().pixelsPerMetre();
+                at = at.add(12, -6);
+                drag(scene, at);
+                layout(scene);
+                assertPoint(new Point(before.centre().x() - 12 / scale, before.centre().y() + 6 / scale),
+                        view(scene).centre(), what);
+                assertShows(scene, view(scene), recorder, what + " dragged");
+                assertSame(host, scene.getFocusOwner(), what);
+            }
+            View last = view(scene);
+            release(scene, at);
+            drag(scene, at.add(50, 50));
+            assertEquals(last, view(scene), "released");
+        });
+    }
+
+    @Test void navigationWorksWhileAnalyticsMovesAndTheWindowIsResized() throws Exception {
+        inWindow(1280, 700, scene -> {
+            Node host = node(scene, "viewportHost");
+            host.requestFocus();
+            var recorder = watchRedraws(scene);
+            var transition = controller(scene).analyticsTransition();
+            for (boolean opening : new boolean[] {true, false}) {
+                fire(scene, "analyticsToggle");
+                // Time on the timeline, then the window size.
+                for (double[] step : new double[][] {{25, 1280, 700}, {125, 1008, 488}, {225, 1440, 900}}) {
+                    String what = (opening ? "opening " : "closing ") + step[0] + " ms";
+                    viewport(scene).setView(CLOSE_UP);
+                    hold(scene, transition, step[0]);
+                    resize(scene, step[1], step[2]);
+                    double progress = transition.progressProperty().get();
+                    assertTrue(progress > 0 && progress < 1, what + " is midway");
+                    assertShows(scene, CLOSE_UP, recorder, what);
+
+                    Point2D at = fromMiddle(scene, 40, -20);
+                    Point2D local = viewport(scene).sceneToLocal(at);
+                    Point under = recorder.last().toWorld(local.getX(), local.getY());
+                    scroll(scene, at, -40);
+                    layout(scene);
+                    assertTrue(view(scene).zoom() < CLOSE_UP.zoom(), what + " zoomed out");
+                    assertPoint(under, recorder.last().toWorld(local.getX(), local.getY()), what + " wheel");
+
+                    // An arrow key pans by a tenth of what the shorter side shows.
+                    Point centre = view(scene).centre();
+                    strike(scene, KeyCode.RIGHT, false, false);
+                    assertPoint(new Point(centre.x() + 6 / view(scene).zoom(), centre.y()),
+                            view(scene).centre(), what + " key");
+
+                    centre = view(scene).centre();
+                    double scale = recorder.last().pixelsPerMetre();
+                    press(scene, at);
+                    drag(scene, at.add(12, -6));
+                    release(scene, at.add(12, -6));
+                    assertPoint(new Point(centre.x() - 12 / scale, centre.y() + 6 / scale),
+                            view(scene).centre(), what + " drag");
+                    layout(scene);
+                    assertShows(scene, view(scene), recorder, what + " navigated");
+                    assertEquals(progress, transition.progressProperty().get(), what + " still held");
+                    assertSame(host, scene.getFocusOwner(), what);
+                }
+                View last = view(scene);
+                transition.animation().play();
+                finishTransitions(scene);
+                layout(scene);
+                assertEquals(opening, node(scene, "analyticsStudio").isVisible());
+                assertShows(scene, last, recorder, "settled");
+                assertSame(host, scene.getFocusOwner(), "settled");
+            }
+        });
     }
 
     @Test void changesAreDrawnOncePerLayoutAndOnlyIfTheyLast() throws Exception {

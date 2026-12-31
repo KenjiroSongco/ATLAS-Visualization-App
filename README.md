@@ -7,7 +7,7 @@ ATLAS calculates a "Priority Score" for each phase from its vehicle queue length
 
 ## Current status
 
-The scoring and timing logic works and can be used through the command-line interface (CLI). The desktop application is a shell: its window, panels and navigation work, but it does not simulate anything yet.
+The CLI calculates timing plans. The desktop app opens on a navigable Standard Urban intersection. Press **Play** to run the T12 demo with passenger cars, working signals and a 120-second timeline.
 
 | Area | Status |
 |---|---|
@@ -15,8 +15,9 @@ The scoring and timing logic works and can be used through the command-line inte
 | D03 traffic scoring | Implemented, experimental and not validated |
 | Interactive CLI | Implemented |
 | Desktop shell: dashboard layout, collapsible panels, window densities, keyboard access | Implemented (M5.1) |
-| Intersection and road rendering | Planned for M5.2 |
-| Playback: Play, Restart, +1 s, Next phase and Speed | Planned for M5.3 |
+| Intersection, zoom, pan and reset | Implemented (M5.2) |
+| Single-cycle signal playback | Implemented (M5.3) |
+| Seeded straight-through passenger traffic | Demonstration (M5.4) |
 | Scenario editing, road layouts and live analytics in the desktop app | Not implemented |
 | JSON scenario files | Deferred to M6 |
 
@@ -48,7 +49,23 @@ The dashboard has a top bar, a simulation viewport, a status sidebar and a playb
 - **Control Panel** ("Controls" button) opens on the left and shows the scenario inputs.
 - **Analytics Studio** ("Analytics" button) opens along the bottom. While it is open, the sidebar shows a cycle summary instead of the phase allocation and scoring model cards.
 
-The active buttons are Controls, Analytics and the Control Panel's Hide button. Scroll areas whose content overflows also respond to the mouse and keyboard. Scenario editing and playback controls are visible but disabled, and the viewport shows a placeholder. Values with no data source appear as "—", never as sample numbers. The sidebar's scoring card shows the real D03 defaults from `ScoringConfig`.
+Scroll the wheel over the road to zoom from 1× to 4×. The point under the pointer stays in place until the camera reaches a boundary. Drag with the primary mouse button while zoomed in. Double-click to reset. The view keeps its zoom and centre when you resize the window or toggle a panel. Tab to the intersection for keyboard navigation.
+
+### Run the traffic demo
+
+The opening view has two lanes in each direction. **Play** switches to a four-way junction with one inbound and one outbound lane per arm. Each approach gets its own green in clockwise order. Watch the brake lights as cars queue at a red signal. Vehicles already crossing finish their movement during clearance.
+
+| Control | Effect |
+|---|---|
+| Play / Pause | Start or freeze the simulation. Play again after completion to replay the same traffic. |
+| Restart | Return to time zero and pause. |
+| +1 s | Pause and advance one simulated second, stopping at 120 s. |
+| Next phase | Pause at the next green, or at the end of the last phase. |
+| Speed | Cycle through 1×, 2× and 4×. The traffic at a given simulation time stays the same. |
+
+The allocator uses fixed T12 scores of 25, 10, 15 and 8. Seed 12 determines the illustrative initial queues and arrivals. The scores influence how many cars arrive on each arm. The demo does not infer scores from the moving cars or evaluate waiting-time reductions. At 120 seconds the lights remain red and the scene freezes, including any remaining queues.
+
+The sidebar shows the plan's scores and green durations. Queue measurements and Analytics Studio values remain blank. To see a signal change quickly, press **Restart**, then **Speed** until it reads **4x**, then **Play**. North turns yellow about 11 real seconds later.
 
 ### Keyboard
 
@@ -56,6 +73,7 @@ The active buttons are Controls, Analytics and the Control Panel's Hide button. 
 |---|---|
 | Ctrl+1 | Open or close the Control Panel |
 | Ctrl+2 | Open or close Analytics Studio |
+| + / −, arrow keys, 0 | Zoom, pan and reset while the intersection has focus |
 | Tab / Shift+Tab | Move to the next or previous available control |
 | Space | Activate the focused button |
 | Arrow keys, Page Up / Page Down, Home / End | Scroll the focused scroll area |
@@ -146,6 +164,8 @@ The query covers one cycle and never wraps. Repeating cycles, and deciding when 
 
 ## Decisions
 
+- **Demo clearance (O-01, approved 2026-12-31).** The T12 demo shows yellow for the first three seconds of each five-second clearance, followed by two seconds of all-red. This leaves the allocator and cycle length unchanged. For example, North shows green from 0 up to 42.5 s, yellow until 45.5 s, then all approaches show red until East starts at 47.5 s. These are demonstration settings only.
+
 - **D07 (input format): accepted.** Interactive console prompts are the primary input format, covering traffic measurements and explicit priority scores. JSON scenario files are deferred to M6.
 - **D03 (scoring model): accepted 2026-12-29 as experimental.** Implemented in M4. It replaces the original formula in the CLI.
 - **M4 choices (2026-12-29):** typed speeds count as previous-cycle averages; sample aggregation and coverage are API only; scoring defaults are viewable, not editable; fractional cycles are rejected only by `expectedSamples`; speed is prompted even for empty queues.
@@ -156,12 +176,16 @@ The query covers one cycle and never wraps. Repeating cycles, and deciding when 
 |---|---|---|
 | `atlas` | Scoring, allocation, cycle plan and cycle state | nothing else in the project |
 | `atlas.cli` | Console interface | `atlas` |
-| `atlas.ui` | JavaFX desktop interface | `atlas` |
+| `atlas.road` | Intersection geometry in metres, with east and south positive | nothing else in the project |
+| `atlas.simulation` | T12 demo, signal stages, playback and straight-through car motion | `atlas`, `atlas.road` |
+| `atlas.ui` and `atlas.ui.viewport` | Dashboard, playback clock, camera, Canvas painters and navigation | `atlas`, `atlas.road`, `atlas.simulation` |
 | `atlas.baseline` | Historical formula, for comparison only | `atlas` |
 
 The `atlas` package holds scoring (`ScoringConfig`, `TrafficObservation`, `SpeedSummary`, `SpeedDeficitScorer`, `ScoringMode`), allocation and results (`CyclePlan`, `PhaseInterval`, `CycleState`, `SignalState`), with no console dependency, for reuse by other interfaces. The `atlas.cli` package (`AtlasCLI`, `InputHandler`, `ResultFormatter`) handles the console and depends on `atlas`, never the reverse. The `atlas.baseline` package (`Phase`, `TrafficLightAlgorithm`) holds the historical formula for comparison; it depends on `atlas`, and neither `atlas` nor `atlas.cli` uses it.
 
-The `atlas.ui` package is the only one that may use JavaFX, and no other package may depend on it. A test enforces both rules. For now it takes only the scoring defaults from `atlas`; it does not calculate scores or plans.
+Only `atlas.ui` and its subpackages may use JavaFX. Architecture tests guard this boundary. The viewport uses a shared camera for all layers. At 1× the shorter axis spans 60 metres.
+
+The demo advances traffic in fixed 1/64-second steps and interpolates positions between steps. A car checks following distance and whether it can enter on green and clear the junction before the next green. This simplified model assumes straight movements and predictable single-file traffic.
 
 | In `atlas.ui` | Responsibility |
 |---|---|
@@ -184,18 +208,15 @@ mvn test "-Datlas.ui.tests=true" "-Dtest=DensityUiTest"   # one graphical class
 
 Keep the quotes in PowerShell. Graphical tests are off by default because they start JavaFX and open windows. They save screenshots to `target/ui-screenshots/`. `mvn clean` deletes that folder, so copy any screenshots you want to keep first.
 
-On 2026-12-31, Oracle JDK 24.0.2 and Eclipse Temurin JDK 21.0.13.1 produced the same results on Windows 11 at commit `19ad437`: 198 passed and 61 skipped by default, and all 278 passed with graphical tests.
-
-| Command | Tests run | Passed | Skipped | Failed |
-|---|---|---|---|---|
-| Default | 259 | 198 | 61 | 0 |
-| With graphical tests | 278 | 278 | 0 | 0 |
-
-The totals differ because JUnit counts a skipped parameterized test once, but counts every size it covers when it runs. The suite has 226 test methods: 133 for the domain, CLI and historical behavior, and 93 for the desktop app, of which 61 are graphical.
+On Windows, run `.\scripts\verify-atlas.cmd` for default verification and `.\scripts\verify-atlas.cmd "-Datlas.ui.tests=true"` for the full suite. Each invocation copies the current sources and POM into a fresh temporary directory and prints its location. The build log and generated screenshots stay there for inspection. Add `"-Dtest=NavigationUiTest"` to the graphical command for a focused run. JUnit counts a skipped parameterized test once and counts every case when it runs.
 
 GitHub Actions runs `mvn clean verify` on Ubuntu with Java 21 for pushes and pull requests to `main`. It has no graphical tests, so run those locally after changing the desktop app.
 
 ### Desktop app coverage
+
+Geometry and camera tests check alignment and navigation limits. Pixel tests cover road markings, scenery, signal placement and resize behavior. Navigation tests exercise the keyboard and mouse in the dashboard.
+
+Simulation tests check phase boundaries, replay at different speeds, queue discharge, braking, following distance and entry on green. Playback UI tests exercise the controls, timeline, signal lamps, cars, window visibility and camera retention.
 
 - **No display needed:** package boundaries, panel state, density limits, window sizing, FXML files and their controllers, style classes, bundled fonts, and a check that no view contains an invented number.
 - **Graphical:** layout at 18 window sizes in all four panel states, the approved 1440×900 geometry, cut-off text, the system-font fallback, animation and reversal, resizing across densities during an animation, shortcuts, Tab order, focus and startup focus.
@@ -209,11 +230,11 @@ The legacy test package preserves the M1 calculation and its test-only Phase. Th
 **Research**
 
 - D03 is experimental and has not been validated against field data. No waiting-time reduction has been measured or proven.
-- The repository covers one cycle at a time. It has no multi-cycle loop, vehicle movement model or live traffic input.
+- The demo covers one cycle. It has no adaptive loop, turning, lane changes or live traffic input.
 
 **Desktop app**
 
-- It cannot load, edit or run a scenario, and it is not connected to the allocator. Use the CLI to calculate timings. No milestone has been set for enabling the scenario inputs.
+- The desktop app runs the built-in T12 demo only. Use the CLI for custom timing calculations. Scenario editing remains disabled.
 - Launching the desktop app has been verified on Windows 11 with both Oracle JDK 24.0.2 and Eclipse Temurin JDK 21.0.13.1. Running it graphically on macOS or Linux is not yet verified, and the CI workflow does not open the window.
 - On JDK 24, JavaFX 21 prints warnings about native access and `sun.misc.Unsafe` at startup. They do not stop the app and are deliberately not hidden.
 - Content areas shorter than about 452 pixels are best effort: with Analytics Studio open, the viewport drops below its intended minimum height of 180. This mainly affects small screens at 150% scaling or more.

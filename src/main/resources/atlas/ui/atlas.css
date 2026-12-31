@@ -18,6 +18,8 @@
     -atlas-input: #f2f2f2;
     -atlas-table-rule: #e9e9e9;
     -atlas-bar-track: #eeeeee;
+    -atlas-phase: #c4c4c4;
+    -atlas-active-phase: #5f5f5f;
     /* Not in Figma: hover and pressed states */
     -atlas-hover: #e4e4e4;
     -atlas-pressed: #d7d7d7;
@@ -241,6 +243,12 @@
     -fx-background-radius: 3px;
     -fx-min-height: 6px;
     -fx-pref-height: 6px;
+    -fx-alignment: center-left;
+}
+/* As wide as the part of the green, yellow or all-red that has passed. */
+.phase-progress {
+    -fx-background-color: -atlas-ink;
+    -fx-background-radius: 3px;
 }
 
 .allocation-card {
@@ -313,6 +321,26 @@
     -fx-background-radius: 6px;
     -fx-min-height: 31px;
     -fx-pref-height: 31px;
+}
+/* The greens of the cycle. The track shows between them as the clearances. */
+.phase-block {
+    -fx-background-color: -atlas-phase;
+    -fx-background-radius: 6px;
+}
+.phase-block:active {
+    -fx-background-color: -atlas-active-phase;
+}
+.phase-name {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 14px;
+}
+.phase-name:active {
+    -fx-text-fill: -atlas-surface;
+}
+.playhead {
+    -fx-background-color: -atlas-surface, -atlas-ink;
+    -fx-background-insets: 0, 1px;
+    -fx-background-radius: 2.5px, 1.5px;
 }
 .playback-controls {
     -fx-alignment: center-left;
@@ -695,6 +723,9 @@
     -fx-min-height: 20px;
     -fx-pref-height: 20px;
 }
+.compact .phase-name {
+    -fx-font-size: 12px;
+}
 .compact .restart {
     -fx-pref-width: 84px;
 }
@@ -974,6 +1005,10 @@
 .constrained .cycle-track {
     -fx-min-height: 14px;
     -fx-pref-height: 14px;
+}
+/* The exception: the track is lower than a line of compact text. */
+.constrained .phase-name {
+    -fx-font-size: 11px;
 }
 .constrained .status-sidebar {
     -fx-min-width: 240px;

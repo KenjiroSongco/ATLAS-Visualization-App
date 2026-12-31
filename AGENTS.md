@@ -17,10 +17,24 @@ code and tests. Explain tradeoffs clearly and challenge weak assumptions.
   approved scope from the conversation or a recorded handoff. Planning approval
   alone does not authorize implementation.
 
+## MVP priority and approved batches
+
+- Target a working M5.4 demo by 3 January 2027 (Asia/Manila).
+  Revisit the target with Kenjiro as constraints change.
+  Prioritize accurate T12 playback and reproducible straight-through traffic
+  with braking, queues, stops and discharge. Defer optional polish and time-box
+  performance investigations. Preserve visual quality and correctness.
+- Codex plans routine work directly. Consult Claude on design only when a second
+  opinion materially helps. Reserve Claude's usage for implementation, tests
+  and corrections. Give each session a short handoff with scope, decisions,
+  relevant files and verification evidence. Avoid duplicating investigations.
+- Kenjiro can approve a batch of related checkpoints together. Carry out all
+  routine steps within that batch without separate checkpoint approvals.
+  The target date alone does not authorize a new milestone or change scope.
+
 ## Autonomous coordination within approved scope
 
-- Within an approved milestone, investigate and request plans directly. Once
-  Kenjiro approves a checkpoint for implementation, assign it to Claude Code,
+- Once Kenjiro approves a batch or checkpoint, assign implementation to Claude Code,
   verify results and request up to three routine correction rounds without
   further approval. Stop earlier for a scope change or an unresolved decision.
   After three unsuccessful rounds, report evidence and options to Kenjiro.
@@ -45,7 +59,12 @@ code and tests. Explain tradeoffs clearly and challenge weak assumptions.
 - Check the approved Figma frames before visual work. Preserve the simulation-first
   layout and avoid fabricated metrics. Check all four panel states and resize
   behavior, including the primary Windows display at 125% (~1536 × 793 content).
-- Preserve target/ui-screenshots before clean builds or verify in matching
+- Use targeted tests during development. Codex independently reviews every
+  checkpoint and verifies the final source with reusable local checks. Repeat
+  screenshot comparisons for visual changes and profile rendering where relevant.
+  On Windows, scripts/verify-atlas.cmd runs Maven against a temporary copy
+  and checks for source changes. Pass "-Datlas.ui.tests=true" for UI coverage.
+  Preserve target/ui-screenshots before clean builds or verify in matching
   temporary copies. Use `mvn clean verify`, `mvn clean verify "-Datlas.ui.tests=true"`
   and `mvn javafx:run` as appropriate. Check the CLI demo. Distinguish actual
   JDK 21 execution from compilation targeting 21.
