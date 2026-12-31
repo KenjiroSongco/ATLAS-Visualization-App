@@ -22,7 +22,7 @@
                         <HBox styleClass="countdown">
                             <children>
                                 <Label fx:id="countdownLabel" styleClass="countdown-value" text="— s" />
-                                <Label styleClass="countdown-unit" text="remaining" />
+                                <Label fx:id="countdownUnitLabel" styleClass="countdown-unit" text="remaining" />
                             </children>
                         </HBox>
                         <StackPane fx:id="phaseTrack" styleClass="phase-track">
@@ -70,7 +70,7 @@
                         <Label styleClass="card-title" text="Phase allocation" />
                         <GridPane fx:id="allocationTable" styleClass="allocation-table">
                             <columnConstraints>
-                                <ColumnConstraints hgrow="ALWAYS" minWidth="44.0" prefWidth="73.0" />
+                                <ColumnConstraints hgrow="ALWAYS" minWidth="54.0" prefWidth="73.0" />
                                 <ColumnConstraints halignment="RIGHT" minWidth="44.0" prefWidth="60.0" />
                                 <ColumnConstraints halignment="RIGHT" minWidth="44.0" prefWidth="66.0" />
                                 <ColumnConstraints halignment="RIGHT" minWidth="60.0" prefWidth="85.0" />
@@ -106,17 +106,17 @@
                 </VBox>
                 <VBox fx:id="scoringCard" styleClass="card, scoring-card">
                     <children>
-                        <Label styleClass="scoring-title" text="D03  /  Experimental" />
+                        <Label fx:id="scoringTitleLabel" styleClass="scoring-title" text="D03  /  Experimental" />
                         <HBox>
                             <children>
-                                <Label styleClass="field-name" text="Reference speed" />
+                                <Label fx:id="referenceSpeedNameLabel" styleClass="field-name" text="Reference speed" />
                                 <Region HBox.hgrow="ALWAYS" />
                                 <Label fx:id="referenceSpeedLabel" minWidth="-Infinity" styleClass="field-value" text="—" />
                             </children>
                         </HBox>
                         <HBox>
                             <children>
-                                <Label styleClass="field-name" text="Sensitivity (alpha)" />
+                                <Label fx:id="sensitivityNameLabel" styleClass="field-name" text="Sensitivity (alpha)" />
                                 <Region HBox.hgrow="ALWAYS" />
                                 <Label fx:id="sensitivityLabel" minWidth="-Infinity" styleClass="field-value" text="—" />
                             </children>

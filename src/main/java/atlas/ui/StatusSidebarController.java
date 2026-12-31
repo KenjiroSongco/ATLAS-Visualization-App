@@ -3,6 +3,7 @@ package atlas.ui;
 import atlas.CyclePlan;
 import atlas.PhaseInterval;
 import atlas.ScoringConfig;
+import atlas.simulation.DemoPlayback;
 import atlas.simulation.SignalStatus;
 import java.math.BigDecimal;
 import java.util.List;
@@ -18,10 +19,12 @@ import javafx.scene.layout.StackPane;
 
 /**
  * Fills the scoring card from the real defaults, and the phase, allocation and summary cards from the
- * plan that is playing. Queues stay blank, because the demonstration's traffic is not a measurement.
+ * plan that is playing. If the plan was derived from the cars that are waiting, the queues are shown and
+ * the scoring card says so. Otherwise the queues stay blank.
  */
 public class StatusSidebarController {
     private static final int NAME_COLUMN = 0;
+    private static final int QUEUE_COLUMN = 1;
     private static final int SCORE_COLUMN = 2;
     private static final int GREEN_COLUMN = 3;
 
@@ -29,22 +32,34 @@ public class StatusSidebarController {
 
     @FXML private Label phaseStatusLabel;
     @FXML private Label countdownLabel;
+    @FXML private Label countdownUnitLabel;
     @FXML private StackPane phaseTrack;
     @FXML private Region phaseProgress;
     @FXML private GridPane allocationTable;
     @FXML private Label totalGreenLabel;
     @FXML private Label totalClearanceLabel;
     @FXML private Label cycleDurationLabel;
+    @FXML private Label scoringTitleLabel;
+    @FXML private Label referenceSpeedNameLabel;
     @FXML private Label referenceSpeedLabel;
+    @FXML private Label sensitivityNameLabel;
     @FXML private Label sensitivityLabel;
     @FXML private Node allocationCard;
     @FXML private Node scoringCard;
     @FXML private Node cycleSummaryCard;
 
     @FXML private void initialize() {
-        referenceSpeedLabel.setText(referenceSpeed(ScoringConfig.DEFAULT));
-        sensitivityLabel.setText(sensitivity(ScoringConfig.DEFAULT));
+        showScoring(false);
         phaseProgress.maxWidthProperty().bind(phaseTrack.widthProperty().multiply(progress));
+    }
+
+    /** The D03 settings, or that the scores only count the waiting cars that could go at the start. */
+    private void showScoring(boolean queueOnly) {
+        scoringTitleLabel.setText(queueOnly ? "Queue-only demand" : "D03  /  Experimental");
+        referenceSpeedNameLabel.setText(queueOnly ? "Initial queue" : "Reference speed");
+        referenceSpeedLabel.setText(queueOnly ? "Eligible cars" : referenceSpeed(ScoringConfig.DEFAULT));
+        sensitivityNameLabel.setText(queueOnly ? "Measured speed" : "Sensitivity (alpha)");
+        sensitivityLabel.setText(queueOnly ? "Not used" : sensitivity(ScoringConfig.DEFAULT));
     }
 
     /** Analytics Studio swaps the allocation and scoring cards for the cycle summary. */
@@ -59,17 +74,19 @@ public class StatusSidebarController {
         card.setManaged(shown);
     }
 
-    void showPlan(CyclePlan plan) {
+    /** @param scoresAreQueues whether the scores are simply numbers of waiting cars */
+    void showPlan(CyclePlan plan, boolean scoresAreQueues) {
+        showScoring(scoresAreQueues);
         List<PhaseInterval> phases = plan.intervals();
         for (int i = 0; i < phases.size(); i++) {
             PhaseInterval phase = phases.get(i);
             cell(NAME_COLUMN, i + 1).setText(phase.label());
+            cell(QUEUE_COLUMN, i + 1).setText(scoresAreQueues ? unrounded(phase.score(), 0) : "—");
             cell(SCORE_COLUMN, i + 1).setText(unrounded(phase.score(), 0));
             cell(GREEN_COLUMN, i + 1).setText(oneDecimal(phase.greenSeconds()));
         }
         totalGreenLabel.setText(oneDecimal(plan.totalGreenSeconds()) + " s");
         totalClearanceLabel.setText(oneDecimal(plan.totalClearanceSeconds()) + " s");
-        cycleDurationLabel.setText(oneDecimal(plan.cycleSeconds()) + " s");
     }
 
     /** The label at a place in the allocation table, whose first row holds the headers. */
@@ -85,10 +102,18 @@ public class StatusSidebarController {
         return place == null ? 0 : place;
     }
 
-    void showSignal(SignalStatus status) {
-        phaseStatusLabel.setText(phaseStatus(status));
-        countdownLabel.setText(countdown(status.remainingSeconds()));
+    /** While a clearance is held, counts up what comes on top of the plan. */
+    void show(DemoPlayback playback) {
+        SignalStatus status = playback.signal();
+        boolean holding = playback.holding();
+        phaseStatusLabel.setText(holding ? "All red, clearing" : phaseStatus(status));
+        countdownLabel.setText(holding ? "+" + oneDecimal(playback.holdSeconds()) + " s"
+                : countdown(status.remainingSeconds()));
+        countdownUnitLabel.setText(holding ? "over plan" : "remaining");
         progress.set(status.progress());
+        double overrun = playback.overrunSeconds();
+        cycleDurationLabel.setText(oneDecimal(playback.plan().cycleSeconds())
+                + (overrun > 0 ? " + " + oneDecimal(overrun) : "") + " s");
     }
 
     static String phaseStatus(SignalStatus status) {

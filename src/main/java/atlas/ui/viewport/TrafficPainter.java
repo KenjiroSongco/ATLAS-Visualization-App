@@ -3,6 +3,7 @@ package atlas.ui.viewport;
 import atlas.road.Approach;
 import atlas.road.IntersectionGeometry;
 import atlas.road.Point;
+import atlas.road.Turn;
 import atlas.simulation.SignalAspect;
 import atlas.simulation.SignalStatus;
 import atlas.simulation.Vehicle;
@@ -66,30 +67,56 @@ public final class TrafficPainter implements ViewportPainter {
     private static final double LAMP_RADIUS = 0.45;
     private static final double GLOW_RADIUS = 0.95;
 
+    // An arrow lamp points to the driver's left. x is the direction of travel and y is to its right.
+    private static final Color ARROW_LENS = Color.web("#1d1f20");
+    private static final double[] ARROW_HEAD_X = {-0.28, 0, 0.28};
+    private static final double[] ARROW_HEAD_Y = {-0.02, -0.38, -0.02};
+    private static final double ARROW_STEM_WIDTH = 0.2;
+    private static final double ARROW_STEM_FROM = -0.05;
+    private static final double ARROW_STEM_LENGTH = 0.38;
+
     private record ApproachSignal(Approach approach, Signal signal) {}
 
     private final ViewportPainter road;
     private final ViewportPainter town;
     private final List<ApproachSignal> signals;
+    /** For protected left turns. Empty at a junction without turns. */
+    private final List<ApproachSignal> leftSignals;
     private final Supplier<List<Vehicle>> vehicles;
     private final Supplier<SignalStatus> status;
 
+    /** A junction with one signal per approach, for all its traffic. */
     public TrafficPainter(IntersectionGeometry geometry,
             Supplier<List<Vehicle>> vehicles, Supplier<SignalStatus> status) {
+        this(geometry, vehicles, status, false);
+    }
+
+    /** @param turns whether to mark the ways out of each lane and show left turns a signal of their own */
+    public TrafficPainter(IntersectionGeometry geometry,
+            Supplier<List<Vehicle>> vehicles, Supplier<SignalStatus> status, boolean turns) {
         this.vehicles = vehicles;
         this.status = status;
-        road = new RoadPainter(geometry);
+        var plainRoad = new RoadPainter(geometry);
+        road = turns ? LaneArrowPainter.over(plainRoad, geometry) : plainRoad;
         // Between the road and the scenery, so that cars pass under the trees beside it.
         town = SceneryPainter.over(this::paintRoadAndCars, geometry);
         signals = Stream.of(Approach.values()).map(approach ->
                 new ApproachSignal(approach, SceneryPainter.signal(geometry, approach))).toList();
+        leftSignals = !turns ? List.of() : Stream.of(Approach.values()).map(approach ->
+                new ApproachSignal(approach, SceneryPainter.turnSignal(geometry, approach))).toList();
     }
 
     @Override public void paint(GraphicsContext graphics, Camera camera) {
         town.paint(graphics, camera);
         useMetres(graphics, camera);
         SignalStatus now = status.get();
-        for (ApproachSignal at : signals) paintLamps(graphics, at.signal(), now.aspect(at.approach()));
+        for (ApproachSignal at : signals) paintLamps(graphics, at.signal(), leftSignals.isEmpty()
+                ? now.aspect(at.approach()) : now.aspect(at.approach(), Turn.STRAIGHT));
+        if (leftSignals.isEmpty()) return;
+        SceneryPainter.paintSignals(graphics, leftSignals.stream().map(ApproachSignal::signal).toList(),
+                camera.pixelsPerMetre() >= MIN_DETAIL_PIXELS_PER_METRE);
+        for (ApproachSignal at : leftSignals)
+            paintArrowLamps(graphics, at, now.aspect(at.approach(), Turn.LEFT));
     }
 
     private static void useMetres(GraphicsContext graphics, Camera camera) {
@@ -103,6 +130,24 @@ public final class TrafficPainter implements ViewportPainter {
             boolean lit = lamp.aspect == aspect;
             if (lit) fillCircle(graphics, lens, GLOW_RADIUS, lamp.glow);
             fillCircle(graphics, lens, LAMP_RADIUS, lit ? lamp.lit : lamp.unlit);
+        }
+    }
+
+    private static void paintArrowLamps(GraphicsContext graphics, ApproachSignal at, SignalAspect aspect) {
+        Point outward = at.approach().outward();
+        double travel = Math.toDegrees(Math.atan2(-outward.y(), -outward.x()));
+        for (Lamp lamp : Lamp.values()) {
+            Point lens = at.signal().lenses().get(lamp.ordinal());
+            boolean lit = lamp.aspect == aspect;
+            if (lit) fillCircle(graphics, lens, GLOW_RADIUS, lamp.glow);
+            fillCircle(graphics, lens, LAMP_RADIUS, ARROW_LENS);
+            graphics.save();
+            graphics.translate(lens.x(), lens.y());
+            graphics.rotate(travel);
+            graphics.setFill(lit ? lamp.lit : lamp.unlit);
+            graphics.fillRect(-ARROW_STEM_WIDTH / 2, ARROW_STEM_FROM, ARROW_STEM_WIDTH, ARROW_STEM_LENGTH);
+            graphics.fillPolygon(ARROW_HEAD_X, ARROW_HEAD_Y, ARROW_HEAD_X.length);
+            graphics.restore();
         }
     }
 

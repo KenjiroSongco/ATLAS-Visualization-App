@@ -1,6 +1,7 @@
 package atlas.ui;
 
 import atlas.PhaseInterval;
+import atlas.simulation.AdvancedDemo;
 import atlas.simulation.DemoPlayback;
 import atlas.simulation.DemoPlayback.State;
 import atlas.simulation.T12Demo;
@@ -14,6 +15,7 @@ import javafx.scene.layout.StackPane;
 public class PlaybackBarController {
     private final CycleTimeline timeline = new CycleTimeline();
     private TrafficDemo demo;
+    private boolean advanced;
 
     @FXML private Label noteLabel;
     @FXML private Label timeLabel;
@@ -34,32 +36,47 @@ public class PlaybackBarController {
         this.demo = demo;
     }
 
-    /** Call once, when the demonstration is first used. Until then only Play is available. */
-    void open(DemoPlayback playback) {
+    /** Call whenever another demonstration is used. Before the first one only Play is available. */
+    void open(DemoPlayback playback, boolean advanced) {
+        this.advanced = advanced;
         noteLabel.setText("Demo traffic is simulated, not measured.");
         timeline.setPlan(playback.plan());
         for (Button button : new Button[] {restartButton, stepButton, nextPhaseButton, speedButton})
             button.setDisable(false);
     }
 
+    /** The time is the real one, and its end grows with any overrun. The timeline is always the plan's. */
     void show(DemoPlayback playback) {
-        timeLabel.setText(time(playback.nanos()) + "  /  "
-                + String.format(Locale.ROOT, "%.2f s", playback.plan().cycleSeconds()));
+        String total = String.format(Locale.ROOT, "%.2f",
+                playback.plan().cycleSeconds() + playback.overrunSeconds());
+        // Rounded down only until the end, where both times are the same.
+        String elapsed = playback.state() == State.COMPLETE ? total : time(playback.nanos());
+        timeLabel.setText(elapsed + "  /  " + total + " s");
         PhaseInterval phase = playback.signal().phase();
-        timeline.show(playback.seconds(), phase == null ? -1 : playback.plan().intervals().indexOf(phase));
+        int index = phase == null ? -1 : playback.plan().intervals().indexOf(phase);
+        timeline.show(playback.planSeconds(), index);
+        if (advanced) noteLabel.setText(planNote(playback, index));
         State state = playback.state();
         playButton.setText(switch (state) {
             case PAUSED -> "Play";
             case PLAYING -> "Pause";
             case COMPLETE -> "Play again";
         });
-        modeLabel.setText(T12Demo.NAME + " demo  /  " + switch (state) {
+        modeLabel.setText((advanced ? AdvancedDemo.NAME : T12Demo.NAME) + " demo  /  " + switch (state) {
             case PAUSED -> "Paused";
             case PLAYING -> "Playing";
             case COMPLETE -> "Complete";
         });
         speedButton.setText("Speed   " + playback.speed() + "x");
         speedButton.setAccessibleText("Playback speed, " + playback.speed() + "x");
+    }
+
+    /** Who the phase is for, how far the plan is, and what has come on top of it. */
+    private static String planNote(DemoPlayback playback, int index) {
+        String served = index < 0 ? "Cycle complete" : AdvancedDemo.GROUPS.get(index).description();
+        return String.format(Locale.ROOT, "%s  /  Plan %s of %.2f s  /  Overrun %.2f s", served,
+                time(Math.round(playback.planSeconds() * 1e9)), playback.plan().cycleSeconds(),
+                playback.overrunSeconds());
     }
 
     /** Seconds with two decimals. Rounded down, so that the end is not shown before it is reached. */

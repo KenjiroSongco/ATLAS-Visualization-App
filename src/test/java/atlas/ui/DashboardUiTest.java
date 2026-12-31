@@ -194,7 +194,7 @@ class DashboardUiTest {
         });
     }
 
-    @Test void onlyThePanelButtonsAndPlayAreEnabled() throws Exception {
+    @Test void onlyThePanelButtonsTheDemoSwitchAndPlayAreEnabled() throws Exception {
         onFx(() -> {
             Scene scene = scene(1440, 900);
             press(scene, "controlsToggle");
@@ -206,7 +206,8 @@ class DashboardUiTest {
             assertEquals(19, controls.size(), "buttons, toggles and fields");
             var enabled = controls.stream()
                     .filter(node -> !node.isDisabled()).map(Node::getId).sorted().toList();
-            assertEquals(List.of("analyticsToggle", "controlsToggle", "hideButton", "playButton"), enabled);
+            assertEquals(List.of("analyticsToggle", "controlsToggle", "hideButton", "playButton",
+                    "roadLayouts"), enabled);
             var fields = scene.getRoot().lookupAll(".text-field");
             assertEquals(8, fields.size());
             for (Node field : fields) assertEquals("", ((TextField) field).getText());

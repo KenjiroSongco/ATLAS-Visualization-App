@@ -404,16 +404,17 @@ class DensityUiTest {
         inWindow(1280, 700, scene -> {
             show(scene, true, true);
             assertEquals(List.of("controlsToggle", "analyticsToggle", "hideButton", "viewportHost",
-                    "playButton"), tabStops(scene));
+                    "playButton", "roadLayouts"), tabStops(scene));
             resize(scene, 1008, 488);
             assertEquals(List.of("controlsToggle", "analyticsToggle", "controlPanel", "hideButton",
-                    "viewportHost", "statusSidebar", "playButton"), tabStops(scene));
+                    "viewportHost", "statusSidebar", "playButton", "roadLayouts"), tabStops(scene));
             resize(scene, 853, 400);
             assertEquals(List.of("controlsToggle", "analyticsToggle", "controlPanel", "hideButton",
-                    "viewportHost", "statusSidebar", "analyticsStudio", "playButton"), tabStops(scene));
+                    "viewportHost", "statusSidebar", "analyticsStudio", "playButton", "roadLayouts"),
+                    tabStops(scene));
             resize(scene, 1280, 700);
             assertEquals(List.of("controlsToggle", "analyticsToggle", "hideButton", "viewportHost",
-                    "playButton"), tabStops(scene));
+                    "playButton", "roadLayouts"), tabStops(scene));
         });
     }
 

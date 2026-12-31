@@ -52,6 +52,7 @@ public final class SceneryPainter implements ViewportPainter {
     private static final double HOUSING_WIDTH = 1.6;
     /** Between the curb line and the housing. The rest of the sidewalk stays free for walking. */
     private static final double HOUSING_FROM_CURB = 0.9;
+    private static final double SIGNAL_GAP = 0.25;
     private static final double HOUSING_ARC = 0.6;
     private static final double HOUSING_EDGE_WIDTH = 0.12;
     private static final double LENS_SPACING = 1.05;
@@ -151,8 +152,17 @@ public final class SceneryPainter implements ViewportPainter {
 
     /** The signal beside an approach's stop line, on the sidewalk to the right of arriving traffic. */
     static Signal signal(IntersectionGeometry geometry, Approach approach) {
+        return signal(geometry, approach, geometry.inboundWidth() + HOUSING_FROM_CURB);
+    }
+
+    /** A second signal of the same shape right behind the first, for turns that have their own phase. */
+    static Signal turnSignal(IntersectionGeometry geometry, Approach approach) {
+        return signal(geometry, approach,
+                geometry.inboundWidth() + HOUSING_FROM_CURB + HOUSING_WIDTH + SIGNAL_GAP);
+    }
+
+    private static Signal signal(IntersectionGeometry geometry, Approach approach, double left) {
         double near = geometry.stopLineDistance();
-        double left = geometry.inboundWidth() + HOUSING_FROM_CURB;
         Rect housing = between(approach.pointAt(near, left),
                 approach.pointAt(near + HOUSING_LENGTH, left + HOUSING_WIDTH));
         double firstLens = near + (HOUSING_LENGTH - (LENSES - 1) * LENS_SPACING) / 2;
@@ -292,7 +302,8 @@ public final class SceneryPainter implements ViewportPainter {
         fillCircle(graphics, tree.centre().x() + x * radius, tree.centre().y() + y * radius, size * radius);
     }
 
-    private static void paintSignals(GraphicsContext graphics, List<Signal> shown, boolean detailed) {
+    /** Expects a graphics state in which coordinates are metres. */
+    static void paintSignals(GraphicsContext graphics, List<Signal> shown, boolean detailed) {
         graphics.setFill(SHADOW);
         for (Signal signal : shown)
             fillRounded(graphics, signal.housing(), 0, SIGNAL_SHADOW, SIGNAL_SHADOW, HOUSING_ARC);

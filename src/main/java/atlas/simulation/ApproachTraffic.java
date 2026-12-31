@@ -24,23 +24,23 @@ final class ApproachTraffic {
 
     /** Where cars appear, in metres before the centre. Beyond the view in any usual window. */
     static final double ENTRY = -150;
-    private static final double EXIT = 150;
+    static final double EXIT = 150;
     /** A car waits outside until there is room for it and it can enter at least this fast. */
-    private static final double MIN_ENTRY_SPEED = 2;
+    static final double MIN_ENTRY_SPEED = 2;
 
     /** In metres per second squared. */
-    private static final double BRAKING = 3;
+    static final double BRAKING = 3;
     /** Seconds kept to the car ahead, on top of the braking distance. */
     private static final double HEADWAY = 1.2;
     /** The same for the stop line. Less than HEADWAY, so that cars reach their decision in order. */
-    private static final double STOP_HEADWAY = 0.5;
+    static final double STOP_HEADWAY = 0.5;
     static final double STANDING_GAP = 2;
     /** Between the stop line and a waiting car. The painted line takes the first 0.5 m of it. */
     private static final double STOP_MARGIN = 1;
     /** A car that may go no faster than this stops, instead of creeping up ever more slowly. */
     private static final double CREEP = 0.1;
     /** A standing car waits until it may go this fast, so a queue does not shuffle to close small gaps. */
-    private static final double MOVING_OFF = 0.65;
+    static final double MOVING_OFF = 0.65;
 
     /** Brake lights come on above this deceleration, or when slowing below this speed. */
     private static final double VISIBLE_BRAKING = 0.5;
@@ -90,7 +90,7 @@ final class ApproachTraffic {
      * The highest speed that leaves the headway and the braking distance free before an obstacle, which
      * may itself be moving and need a braking distance to stop.
      */
-    private static double safeSpeed(double distance, double obstacleSpeed, double headway) {
+    static double safeSpeed(double distance, double obstacleSpeed, double headway) {
         double reaction = BRAKING * headway;
         double room = 2 * BRAKING * distance + obstacleSpeed * obstacleSpeed;
         return Math.max(0, Math.sqrt(Math.max(0, reaction * reaction + room)) - reaction);
@@ -101,7 +101,7 @@ final class ApproachTraffic {
         return safeSpeed(leaderRear - STANDING_GAP - front, leaderSpeed, HEADWAY);
     }
 
-    private static double nextSpeed(Car car, double speed, double limit) {
+    static double nextSpeed(Car car, double speed, double limit) {
         return limit < (speed == 0 ? MOVING_OFF : CREEP) ? 0 : Math.min(car.accelerated(speed), limit);
     }
 
@@ -127,7 +127,7 @@ final class ApproachTraffic {
         }
     }
 
-    private static void move(Car car, double speed) {
+    static void move(Car car, double speed) {
         car.braking = speed <= car.speed
                 && (speed < VISIBLE_SLOWNESS || car.speed - speed > VISIBLE_BRAKING * STEP);
         car.previousFront = car.front;

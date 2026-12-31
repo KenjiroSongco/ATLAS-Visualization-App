@@ -101,7 +101,10 @@ class StartupFocusUiTest {
         assertFalse(ringOn("analyticsToggle"));
     }
 
-    @Test void tabVisitsControlsThenAnalyticsAndShiftTabGoesBack() throws Exception {
+    @Test void tabVisitsTheDemoSwitchThenControlsThenAnalyticsAndShiftTabGoesBack() throws Exception {
+        press(KeyCode.TAB);
+        assertEquals("roadLayouts", focused());
+        assertTrue(ringOn("roadLayouts"), "visibly focused");
         press(KeyCode.TAB);
         assertEquals("controlsToggle", focused());
         assertTrue(ringOn("controlsToggle"), "visibly focused");
@@ -125,6 +128,8 @@ class StartupFocusUiTest {
         press(KeyCode.SPACE);
         assertFalse(open("controlsToggle"));
         assertFalse(open("analyticsToggle"));
+        assertFalse(open("roadLayouts"));
+        press(KeyCode.TAB);
         press(KeyCode.TAB);
         press(KeyCode.SPACE);
         assertTrue(open("controlsToggle"), "Space works once a toggle has focus");
@@ -136,12 +141,11 @@ class StartupFocusUiTest {
         assertTrue(open("controlsToggle"));
         assertTrue(open("analyticsToggle"));
         press(KeyCode.TAB);
-        assertEquals("controlsToggle", focused(), "opening by shortcut leaves focus unclaimed");
+        assertEquals("roadLayouts", focused(), "opening by shortcut leaves focus unclaimed");
     }
 
     @Test void comingBackToTheWindowKeepsTheFocus() throws Exception {
-        press(KeyCode.TAB);
-        press(KeyCode.TAB);
+        for (int i = 0; i < 3; i++) press(KeyCode.TAB);
         Stage other = on(() -> {
             var window = new Stage();
             window.setWidth(200);
