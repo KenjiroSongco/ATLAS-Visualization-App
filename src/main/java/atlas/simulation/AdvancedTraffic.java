@@ -28,7 +28,7 @@ import java.util.Queue;
  * room for it beyond the junction. Committing reserves that room. It is not checked whether the car will
  * have left when the clearance ends: the signals wait for that, see {@link GroupSignals}.
  */
-final class AdvancedTraffic {
+final class AdvancedTraffic implements JunctionTraffic {
     /** In metres per second squared, sideways in a turn. */
     private static final double CORNERING = 2.5;
     /** For slowing down early, such as before a turn. */
@@ -120,19 +120,16 @@ final class AdvancedTraffic {
         arms.get(arm).blockedAt = Double.POSITIVE_INFINITY;
     }
 
-    /** Whether every car that committed to enter has its rear out of the conflict area. */
-    boolean junctionClear() {
+    @Override public boolean junctionClear() {
         for (AdvancedCar car : cars) if (car.going && !car.cleared) return false;
         return true;
     }
 
-    /** @param part how far to go from the last step but one (0) to the last step (1) */
-    List<Vehicle> vehicles(double part) {
+    @Override public List<Vehicle> vehicles(double part) {
         return cars.stream().map(car -> car.vehicle(part)).toList();
     }
 
-    /** Moves everything on by one step from the given time. The signal is the one at that time. */
-    void step(double now, SignalStatus signal) {
+    @Override public void step(double now, SignalStatus signal) {
         for (Arm arm : arms.values())
             for (int lane = 0; lane < lanes; lane++) admit(arm.arriving.get(lane), arm.inbound.get(lane), now);
         for (AdvancedCar car : cars) if (!car.going && car.inWrongLane()) seekLane(car);

@@ -27,6 +27,8 @@ public class StatusSidebarController {
     private static final int QUEUE_COLUMN = 1;
     private static final int SCORE_COLUMN = 2;
     private static final int GREEN_COLUMN = 3;
+    /** The rows for phases that the view has. More are added while a plan needs them. */
+    private static final int USUAL_PHASES = 4;
 
     private final DoubleProperty progress = new SimpleDoubleProperty();
 
@@ -49,15 +51,16 @@ public class StatusSidebarController {
     @FXML private Node cycleSummaryCard;
 
     @FXML private void initialize() {
-        showScoring(false);
+        showScoring(null);
         phaseProgress.maxWidthProperty().bind(phaseTrack.widthProperty().multiply(progress));
     }
 
-    /** The D03 settings, or that the scores only count the waiting cars that could go at the start. */
-    private void showScoring(boolean queueOnly) {
+    /** The D03 settings, or that the scores only count who waits and could go at the start. */
+    private void showScoring(String counted) {
+        boolean queueOnly = counted != null;
         scoringTitleLabel.setText(queueOnly ? "Queue-only demand" : "D03  /  Experimental");
         referenceSpeedNameLabel.setText(queueOnly ? "Initial queue" : "Reference speed");
-        referenceSpeedLabel.setText(queueOnly ? "Eligible cars" : referenceSpeed(ScoringConfig.DEFAULT));
+        referenceSpeedLabel.setText(queueOnly ? counted : referenceSpeed(ScoringConfig.DEFAULT));
         sensitivityNameLabel.setText(queueOnly ? "Measured speed" : "Sensitivity (alpha)");
         sensitivityLabel.setText(queueOnly ? "Not used" : sensitivity(ScoringConfig.DEFAULT));
     }
@@ -74,10 +77,13 @@ public class StatusSidebarController {
         card.setManaged(shown);
     }
 
-    /** @param scoresAreQueues whether the scores are simply numbers of waiting cars */
-    void showPlan(CyclePlan plan, boolean scoresAreQueues) {
-        showScoring(scoresAreQueues);
+    /** @param counted who of the initial queue the scores count, such as "Eligible cars", or null if they do not */
+    void showPlan(CyclePlan plan, String counted) {
+        boolean scoresAreQueues = counted != null;
+        showScoring(counted);
         List<PhaseInterval> phases = plan.intervals();
+        showRows(phases.size());
+        sizeColumns(phases.stream().anyMatch(phase -> phase.label().startsWith("Phase ")));
         for (int i = 0; i < phases.size(); i++) {
             PhaseInterval phase = phases.get(i);
             cell(NAME_COLUMN, i + 1).setText(phase.label());
@@ -87,6 +93,35 @@ public class StatusSidebarController {
         }
         totalGreenLabel.setText(oneDecimal(plan.totalGreenSeconds()) + " s");
         totalClearanceLabel.setText(oneDecimal(plan.totalClearanceSeconds()) + " s");
+    }
+
+    /** Gives the allocation table a row for each phase, and lower ones if there are more than usual. */
+    private void showRows(int phases) {
+        allocationTable.getChildren().removeIf(node -> index(GridPane.getRowIndex(node)) > USUAL_PHASES);
+        for (Node node : allocationTable.getChildren()) show(node, index(GridPane.getRowIndex(node)) <= phases);
+        for (int row = USUAL_PHASES + 1; row <= phases; row++) {
+            var line = new Region();
+            line.getStyleClass().add("table-row");
+            allocationTable.add(line, NAME_COLUMN, row, GREEN_COLUMN + 1, 1);
+            for (int column = NAME_COLUMN; column <= GREEN_COLUMN; column++) {
+                var cell = new Label();
+                cell.getStyleClass().add("table-cell-text");
+                allocationTable.add(cell, column, row);
+            }
+        }
+        allocationCard.getStyleClass().remove("many-phases");
+        if (phases > USUAL_PHASES) allocationCard.getStyleClass().add("many-phases");
+    }
+
+    /**
+     * Custom phases are called "Phase 4", which is wider than the names of the demos. At constrained
+     * density the columns are at their minimum, so the queue and score make room and the sum stays.
+     */
+    private void sizeColumns(boolean numbered) {
+        var columns = allocationTable.getColumnConstraints();
+        columns.get(NAME_COLUMN).setMinWidth(numbered ? 60 : 54);
+        columns.get(QUEUE_COLUMN).setMinWidth(numbered ? 41 : 44);
+        columns.get(SCORE_COLUMN).setMinWidth(numbered ? 41 : 44);
     }
 
     /** The label at a place in the allocation table, whose first row holds the headers. */

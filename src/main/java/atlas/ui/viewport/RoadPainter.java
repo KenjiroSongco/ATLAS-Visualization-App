@@ -6,6 +6,7 @@ import atlas.road.IntersectionGeometry.Corner;
 import atlas.road.IntersectionGeometry.Rect;
 import atlas.road.IntersectionGeometry.Segment;
 import atlas.road.Point;
+import atlas.road.RoadGeometry;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.DoubleStream;
@@ -85,38 +86,52 @@ public final class RoadPainter implements ViewportPainter {
         }
     }
 
-    /** The unit directions away from the centre and towards the inbound side. */
-    private record Arm(Point along, Point across) {
-        static Arm of(Approach approach) {
-            return new Arm(approach.pointAt(1, 0), approach.pointAt(0, 1));
+    /**
+     * @param along the unit direction away from the centre
+     * @param across the unit direction towards the inbound side
+     * @param laneLines offsets of the lines between lanes in the same direction
+     */
+    private record Arm(ArmShape shape, Point along, Point across, List<Double> laneLines) {
+        static Arm of(ArmShape shape) {
+            Approach approach = shape.approach();
+            return new Arm(shape, approach.pointAt(1, 0), approach.pointAt(0, 1), DoubleStream.concat(
+                    IntStream.range(1, shape.inboundLanes()).mapToDouble(i -> i * shape.laneWidth()),
+                    IntStream.range(1, shape.outboundLanes()).mapToDouble(i -> -i * shape.laneWidth()))
+                    .boxed().toList());
         }
     }
 
-    private final IntersectionGeometry geometry;
     private final List<Block> blocks;
     private final List<Arm> arms;
     private final List<Rect> bars;
-    /** Offsets of the lines between lanes in the same direction, the same on every arm. */
-    private final double[] laneLines;
     /** How far blocks run past the viewport, which keeps their outer rounded corners out of sight. */
     private final double overhang;
 
     public RoadPainter(IntersectionGeometry geometry) {
-        this.geometry = geometry;
-        blocks = Stream.of(Approach.values()).map(geometry::corner).map(Block::at).toList();
-        arms = Stream.of(Approach.values()).map(Arm::of).toList();
-        bars = Stream.of(Approach.values()).flatMap(approach -> Stream.concat(
-                zebraBars(geometry, approach).stream(), Stream.of(stopBar(geometry, approach)))).toList();
-        laneLines = DoubleStream.concat(
-                IntStream.range(1, geometry.inboundLanes()).mapToDouble(i -> i * geometry.laneWidth()),
-                IntStream.range(1, geometry.outboundLanes()).mapToDouble(i -> -i * geometry.laneWidth()))
-                .toArray();
-        overhang = 2 * (geometry.cornerRadius() + GUTTER_WIDTH);
+        this(ArmShape.of(geometry));
+    }
+
+    /** A road whose arms may all be different. */
+    public RoadPainter(RoadGeometry geometry) {
+        this(ArmShape.of(geometry));
+    }
+
+    private RoadPainter(List<ArmShape> shapes) {
+        blocks = shapes.stream().map(ArmShape::corner).map(Block::at).toList();
+        arms = shapes.stream().map(Arm::of).toList();
+        bars = shapes.stream().flatMap(shape -> Stream.concat(
+                zebraBars(shape.crosswalk(), shape.approach()).stream(),
+                Stream.of(stopBar(shape.stopLine(), shape.approach())))).toList();
+        // The corner radius is the same everywhere.
+        overhang = 2 * (blocks.getFirst().radius() + GUTTER_WIDTH);
+    }
+
+    static List<Rect> zebraBars(IntersectionGeometry geometry, Approach approach) {
+        return zebraBars(geometry.crosswalk(approach), approach);
     }
 
     /** The bars of a crosswalk, long in the direction of travel, with half a gap at each curb. */
-    static List<Rect> zebraBars(IntersectionGeometry geometry, Approach approach) {
-        Rect crosswalk = geometry.crosswalk(approach);
+    private static List<Rect> zebraBars(Rect crosswalk, Approach approach) {
         boolean northSouth = approach.outward().x() == 0;
         double span = northSouth ? crosswalk.width() : crosswalk.height();
         int count = (int) Math.max(1, Math.round(span / ZEBRA_PERIOD));
@@ -132,9 +147,12 @@ public final class RoadPainter implements ViewportPainter {
         return bars;
     }
 
-    /** The painted stop line. Its thickness is on the side where vehicles wait. */
     static Rect stopBar(IntersectionGeometry geometry, Approach approach) {
-        Segment line = geometry.stopLine(approach);
+        return stopBar(geometry.stopLine(approach), approach);
+    }
+
+    /** The painted stop line. Its thickness is on the side where vehicles wait. */
+    private static Rect stopBar(Segment line, Approach approach) {
         double endX = line.end().x() + approach.outward().x() * STOP_BAR_THICKNESS;
         double endY = line.end().y() + approach.outward().y() * STOP_BAR_THICKNESS;
         return new Rect(Math.min(line.start().x(), endX), Math.min(line.start().y(), endY),
@@ -167,21 +185,20 @@ public final class RoadPainter implements ViewportPainter {
     }
 
     private void paintMarkings(GraphicsContext graphics, Rect view, double scale) {
-        double stopLine = geometry.stopLineDistance();
         double halfCentreLine = Math.max(CENTRE_LINE_WIDTH, LINE_MIN_PIXELS / scale) / 2;
         graphics.setFill(CENTRE_LINE);
         for (Arm arm : arms)
-            fill(graphics, arm, stopLine, farEdge(arm, view), -halfCentreLine, halfCentreLine);
+            fill(graphics, arm, arm.shape().stopLineDistance(), farEdge(arm, view), -halfCentreLine, halfCentreLine);
 
         graphics.setFill(MARKING);
         for (Rect bar : bars) graphics.fillRect(bar.minX(), bar.minY(), bar.width(), bar.height());
         if (scale < MIN_DETAIL_PIXELS_PER_METRE) return;
         double halfLaneLine = Math.max(LANE_LINE_WIDTH, LINE_MIN_PIXELS / scale) / 2;
-        double first = stopLine + FIRST_DASH_FROM_STOP_LINE;
         for (Arm arm : arms) {
+            double first = arm.shape().stopLineDistance() + FIRST_DASH_FROM_STOP_LINE;
             double end = farEdge(arm, view);
             double from = firstInView(arm, view, first, DASH_PERIOD);
-            for (double offset : laneLines)
+            for (double offset : arm.laneLines())
                 for (int i = 0; from + i * DASH_PERIOD < end; i++) {
                     double dash = from + i * DASH_PERIOD;
                     fill(graphics, arm, dash, dash + DASH, offset - halfLaneLine, offset + halfLaneLine);
@@ -194,9 +211,9 @@ public final class RoadPainter implements ViewportPainter {
         double half = Math.max(JOINT_WIDTH, JOINT_MIN_PIXELS / scale) / 2;
         graphics.setFill(JOINT);
         for (Arm arm : arms) {
-            // On its inbound side an arm meets the neighbour's outbound lanes, and the reverse.
-            paintJoints(graphics, arm, view, half, geometry.outboundWidth(), geometry.inboundWidth(), 1);
-            paintJoints(graphics, arm, view, half, geometry.inboundWidth(), geometry.outboundWidth(), -1);
+            ArmShape shape = arm.shape();
+            paintJoints(graphics, arm, view, half, shape.rightCurb(), shape.inboundWidth(), 1);
+            paintJoints(graphics, arm, view, half, shape.leftCurb(), shape.outboundWidth(), -1);
         }
     }
 

@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane fx:id="roadDrawer" styleClass="road-drawer" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="atlas.ui.RoadEditorController">
+    <children>
+        <VBox fx:id="roadEditor" styleClass="road-editor">
+            <children>
+                <HBox styleClass="panel-header">
+                    <children>
+                        <Label minWidth="-Infinity" styleClass="card-title" text="Road layouts" />
+                        <Region HBox.hgrow="ALWAYS" />
+                        <Button fx:id="closeRoadButton" accessibleText="Close road layouts" mnemonicParsing="false" onAction="#close" styleClass="hide" text="Close" />
+                    </children>
+                </HBox>
+                <HBox fx:id="editorTabs" styleClass="choice-row, editor-tabs" />
+                <ScrollPane fx:id="roadEditorScroll" fitToWidth="true" focusTraversable="false" hbarPolicy="NEVER" styleClass="scroll-area, road-editor-scroll" VBox.vgrow="ALWAYS">
+                    <content>
+                        <VBox styleClass="road-editor-content">
+                            <children>
+                                <VBox fx:id="presetList" accessibleText="Road presets" styleClass="choice-list" />
+                                <VBox styleClass="editor-section">
+                                    <children>
+                                        <Label styleClass="editor-heading" text="Dimensions" />
+                                        <HBox styleClass="dimension-row">
+                                            <children>
+                                                <Label fx:id="laneWidthName" text="Lane width (m)" />
+                                                <Region HBox.hgrow="ALWAYS" />
+                                                <TextField fx:id="laneWidthField" accessibleText="Lane width in metres" styleClass="dimension-field" />
+                                            </children>
+                                        </HBox>
+                                        <Label fx:id="laneWidthAdvice" managed="false" styleClass="problem" visible="false" wrapText="true" />
+                                        <HBox styleClass="dimension-row">
+                                            <children>
+                                                <Label fx:id="cornerRadiusName" text="Corner radius (m)" />
+                                                <Region HBox.hgrow="ALWAYS" />
+                                                <TextField fx:id="cornerRadiusField" accessibleHelp="Long vehicles need wide corners." accessibleText="Corner radius in metres" styleClass="dimension-field" />
+                                            </children>
+                                        </HBox>
+                                        <Label fx:id="cornerRadiusAdvice" managed="false" styleClass="problem" visible="false" wrapText="true" />
+                                        <Label styleClass="editor-note" text="Long vehicles need wide lanes and corners." wrapText="true" />
+                                    </children>
+                                </VBox>
+                                <VBox styleClass="editor-section">
+                                    <children>
+                                        <Label styleClass="editor-heading" text="Arm to edit" />
+                                        <HBox fx:id="armChoice" styleClass="choice-row" />
+                                        <Label text="Inbound lanes" />
+                                        <HBox fx:id="inboundChoice" styleClass="choice-row" />
+                                        <Label text="Outbound lanes" />
+                                        <HBox fx:id="outboundChoice" styleClass="choice-row" />
+                                    </children>
+                                </VBox>
+                                <VBox styleClass="editor-section">
+                                    <children>
+                                        <Label fx:id="lanesHeading" styleClass="editor-heading" text="Turns" />
+                                        <Label styleClass="editor-note" text="Tick what each inbound lane permits and choose the outbound lane it leads to." wrapText="true" />
+                                        <VBox fx:id="laneList" styleClass="lane-list" />
+                                        <Button fx:id="usualTurnsButton" accessibleHelp="Replaces the turns of this arm with the usual ones for its number of lanes." maxWidth="Infinity" mnemonicParsing="false" onAction="#useUsualTurns" text="Use the usual turns" />
+                                    </children>
+                                </VBox>
+                                <VBox styleClass="editor-section">
+                                    <children>
+                                        <Label styleClass="editor-heading" text="Signal phases" />
+                                        <VBox fx:id="schemeList" styleClass="choice-list" />
+                                        <Label fx:id="schemeNote" styleClass="editor-note" wrapText="true" />
+                                        <VBox fx:id="customPhases" managed="false" styleClass="lane-list" visible="false">
+                                            <children>
+                                                <Label text="Number of phases" />
+                                                <HBox fx:id="phaseCountChoice" styleClass="choice-row" />
+                                                <Label text="Phase for each movement" />
+                                                <GridPane fx:id="assignmentGrid" styleClass="choice-grid" />
+                                            </children>
+                                        </VBox>
+                                    </children>
+                                </VBox>
+                            </children>
+                        </VBox>
+                    </content>
+                </ScrollPane>
+                <ScrollPane fx:id="vehicleEditorScroll" fitToWidth="true" focusTraversable="false" hbarPolicy="NEVER" managed="false" styleClass="scroll-area, road-editor-scroll" visible="false" VBox.vgrow="ALWAYS">
+                    <content>
+                        <VBox styleClass="road-editor-content">
+                            <children>
+                                <VBox styleClass="editor-section">
+                                    <children>
+                                        <VBox fx:id="vehiclePresetList" accessibleText="Vehicle presets" styleClass="choice-list" />
+                                        <Label fx:id="vehicleNote" styleClass="editor-note" wrapText="true" />
+                                    </children>
+                                </VBox>
+                                <VBox styleClass="editor-section">
+                                    <children>
+                                        <Label styleClass="editor-heading" text="Share of the traffic (%)" />
+                                        <VBox fx:id="shareList" styleClass="lane-list" />
+                                        <HBox styleClass="dimension-row">
+                                            <children>
+                                                <Label styleClass="lane-heading" text="Total" />
+                                                <Region HBox.hgrow="ALWAYS" />
+                                                <Label fx:id="shareTotal" styleClass="field-value, share-total" />
+                                            </children>
+                                        </HBox>
+                                        <Label styleClass="editor-note" text="Sizes, speeds and accelerations are illustrative." wrapText="true" />
+                                    </children>
+                                </VBox>
+                            </children>
+                        </VBox>
+                    </content>
+                </ScrollPane>
+                <ScrollPane fx:id="demandEditorScroll" fitToWidth="true" focusTraversable="false" hbarPolicy="NEVER" managed="false" styleClass="scroll-area, road-editor-scroll" visible="false" VBox.vgrow="ALWAYS">
+                    <content>
+                        <VBox styleClass="road-editor-content">
+                            <children>
+                                <HBox fx:id="demandArmChoice" styleClass="choice-row" />
+                                <VBox styleClass="editor-section">
+                                    <children>
+                                        <Label fx:id="arrivalsHeading" styleClass="editor-heading" text="Vehicles" />
+                                        <VBox fx:id="arrivalList" styleClass="lane-list" />
+                                        <Label styleClass="editor-note" text="Arrivals change evenly over the cycle. Vehicles that find the approach full wait outside and enter later." wrapText="true" />
+                                    </children>
+                                </VBox>
+                                <VBox styleClass="editor-section">
+                                    <children>
+                                        <Label fx:id="turnSharesHeading" styleClass="editor-heading" text="Turns" />
+                                        <VBox fx:id="turnShareList" styleClass="lane-list" />
+                                        <HBox styleClass="dimension-row">
+                                            <children>
+                                                <Label styleClass="lane-heading" text="Total" />
+                                                <Region HBox.hgrow="ALWAYS" />
+                                                <Label fx:id="turnShareTotal" styleClass="field-value, share-total" />
+                                            </children>
+                                        </HBox>
+                                        <Label fx:id="turnShareNote" styleClass="editor-note" wrapText="true" />
+                                        <Button fx:id="usualSharesButton" accessibleHelp="Lets the turn shares of this arm follow what the road permits." maxWidth="Infinity" mnemonicParsing="false" onAction="#useUsualShares" text="Use the usual shares" />
+                                    </children>
+                                </VBox>
+                                <VBox styleClass="editor-section">
+                                    <children>
+                                        <Label styleClass="editor-heading" text="Surge on all arms" />
+                                        <VBox fx:id="surgeList" styleClass="lane-list" />
+                                    </children>
+                                </VBox>
+                                <VBox styleClass="editor-section">
+                                    <children>
+                                        <Label styleClass="editor-heading" text="Randomness" />
+                                        <VBox fx:id="seedList" styleClass="lane-list" />
+                                        <Label styleClass="editor-note" text="The same seed always gives the same traffic. All of these numbers are chosen, not measured." wrapText="true" />
+                                    </children>
+                                </VBox>
+                            </children>
+                        </VBox>
+                    </content>
+                </ScrollPane>
+                <VBox styleClass="road-editor-footer">
+                    <children>
+                        <Label fx:id="editorStatus" styleClass="editor-status" />
+                        <HBox styleClass="choice-row">
+                            <children>
+                                <Button fx:id="applyRoadButton" maxWidth="Infinity" mnemonicParsing="false" onAction="#apply" styleClass="primary, footer-button" text="Apply changes" HBox.hgrow="ALWAYS" />
+                                <Button fx:id="undoRoadButton" accessibleHelp="Goes back to the road, vehicles and demand that were applied last." maxWidth="Infinity" mnemonicParsing="false" onAction="#undo" styleClass="footer-button" text="Undo changes" HBox.hgrow="ALWAYS" />
+                            </children>
+                        </HBox>
+                    </children>
+                </VBox>
+            </children>
+        </VBox>
+    </children>
+</StackPane>

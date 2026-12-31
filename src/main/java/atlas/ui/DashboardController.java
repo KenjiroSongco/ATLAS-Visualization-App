@@ -3,13 +3,17 @@ package atlas.ui;
 import atlas.road.StandardUrban;
 import atlas.simulation.AdvancedDemo;
 import atlas.simulation.DemoPlayback;
+import atlas.simulation.RoadScenario;
+import atlas.simulation.SignalGroup;
 import atlas.simulation.T12Demo;
 import atlas.ui.WindowPolicy.Density;
 import atlas.ui.viewport.RoadPainter;
 import atlas.ui.viewport.SceneryPainter;
 import atlas.ui.viewport.TrafficPainter;
 import atlas.ui.viewport.ViewportNavigation;
+import atlas.ui.viewport.ViewportPainter;
 import atlas.ui.viewport.ViewportPane;
+import java.util.List;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
 import javafx.beans.binding.DoubleBinding;
@@ -31,18 +35,22 @@ import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Window;
 
 /**
  * Connects the panel buttons to PanelState and fits the layout to the state and window size. Once Play
- * is pressed or the advanced demonstration is chosen, also shows the traffic in the viewport, sidebar
- * and playback card.
+ * is pressed, the advanced demonstration is chosen or an applied road is run, also shows the traffic in
+ * the viewport, sidebar and playback card. While a road is edited or previewed, the traffic and its
+ * controls make way for it.
  */
 public class DashboardController {
     /** Set while the keyboard is in use. atlas.css draws the focus ring only then. */
     private static final PseudoClass KEYBOARD = PseudoClass.getPseudoClass("keyboard");
+    /** Set below the supported window widths, where the top bar leaves out the subtitle. */
+    private static final PseudoClass NARROW = PseudoClass.getPseudoClass("narrow");
 
     /** Green-time chart column widths: in the wide dock, and beside the Control Panel. */
     private static final double[] NAME_COLUMN = {85, 64};
@@ -59,16 +67,28 @@ public class DashboardController {
     private final ObjectProperty<Density> density = new SimpleObjectProperty<>(Density.REGULAR);
     private final ViewportPane viewport = new ViewportPane();
     private final TrafficDemo demo = new TrafficDemo();
-    /** The demonstration on screen, or null while it is the static intersection. */
+    /** The traffic on screen, or null while it is the static intersection. */
     private DemoPlayback shown;
+    /** What the viewport and the top bar show unless a road is edited or previewed. */
+    private ViewportPainter trafficPainter = SceneryPainter.over(
+            new RoadPainter(StandardUrban.GEOMETRY), StandardUrban.GEOMETRY);
+    private String trafficTitle;
+    private RoadWorkspace roads;
     private ObservableValue<Boolean> windowShowing;
 
     @FXML private Region dashboard;
+    @FXML private Region brandRule;
+    @FXML private Label brandSubtitle;
+    /** The switch to the advanced demonstration. */
     @FXML private ToggleButton roadLayouts;
+    @FXML private ToggleButton roadEditorToggle;
     @FXML private Label scenarioStatus;
     @FXML private ToggleButton controlsToggle;
     @FXML private ToggleButton analyticsToggle;
+    @FXML private HBox workspace;
     @FXML private Region mainColumn;
+    @FXML private HBox stageRow;
+    @FXML private Region playbackArea;
     @FXML private StackPane viewportHost;
     @FXML private ScrollPane controlPanel;
     @FXML private ControlPanelController controlPanelController;
@@ -78,8 +98,8 @@ public class DashboardController {
     @FXML private PlaybackBarController playbackCardController;
 
     @FXML private void initialize() {
-        viewport.setPainter(SceneryPainter.over(
-                new RoadPainter(StandardUrban.GEOMETRY), StandardUrban.GEOMETRY));
+        trafficTitle = scenarioStatus.getText();
+        viewport.setPainter(trafficPainter);
         viewportHost.getChildren().add(viewport);
         ViewportNavigation.install(viewportHost, viewport);
 
@@ -127,30 +147,120 @@ public class DashboardController {
 
         playbackCardController.connect(demo);
         demo.setOnChange(this::showDemo);
-        roadLayouts.selectedProperty().addListener((property, was, advanced) -> demo.setAdvanced(advanced));
+        roadLayouts.selectedProperty().addListener((property, was, advanced) -> {
+            leaveRoads();
+            demo.setAdvanced(advanced);
+        });
+        connectRoads();
         windowShowing = dashboard.sceneProperty()
                 .flatMap(Scene::windowProperty).flatMap(Window::showingProperty).orElse(false);
         windowShowing.addListener((property, was, showing) -> demo.setWindowShowing(showing));
     }
 
     /**
-     * Replaces the static intersection, or the other demonstration, if this one is not open yet. The
-     * camera and the panels stay as they are.
+     * Replaces the static intersection, or the other traffic, if this one is not open yet. The camera and
+     * the panels stay as they are.
      */
     private void showDemo() {
         DemoPlayback playback = demo.playback();
         if (playback != shown) {
             shown = playback;
-            boolean advanced = demo.advanced();
-            scenarioStatus.setText(advanced ? AdvancedDemo.TITLE : T12Demo.TITLE);
-            playbackCardController.open(playback, advanced);
-            statusSidebarController.showPlan(playback.plan(), advanced);
-            viewport.setPainter(new TrafficPainter(advanced ? AdvancedDemo.GEOMETRY : T12Demo.GEOMETRY,
-                    playback::vehicles, playback::signal, advanced));
+            if (demo.scenario() != null) openScenario(playback, demo.scenario());
+            else openDemo(playback, demo.advanced());
+            showScene();
         }
         playbackCardController.show(playback);
         statusSidebarController.show(playback);
         viewport.repaint();
+    }
+
+    private void openDemo(DemoPlayback playback, boolean advanced) {
+        trafficTitle = advanced ? AdvancedDemo.TITLE : T12Demo.TITLE;
+        trafficPainter = new TrafficPainter(advanced ? AdvancedDemo.GEOMETRY : T12Demo.GEOMETRY,
+                playback::vehicles, playback::signal, advanced);
+        playbackCardController.open(playback, (advanced ? AdvancedDemo.NAME : T12Demo.NAME) + " demo",
+                advanced ? AdvancedDemo.GROUPS.stream().map(SignalGroup::description).toList() : null);
+        statusSidebarController.showPlan(playback.plan(), advanced ? "Eligible cars" : null);
+    }
+
+    /** The descriptions of custom phases can be very long, so the note uses their labels. */
+    private void openScenario(DemoPlayback playback, RoadScenario scenario) {
+        trafficTitle = "Applied road traffic";
+        trafficPainter = new TrafficPainter(scenario, playback::vehicles, playback::signal);
+        playbackCardController.open(playback, "Applied road",
+                scenario.phases().stream().map(SignalGroup::label).toList());
+        statusSidebarController.showPlan(playback.plan(), "Eligible");
+    }
+
+    /** The editor and the two panels take turns, as there is no room for all of them. */
+    private void connectRoads() {
+        roads = new RoadWorkspace(workspace, stageRow, this::makeWayForRoads, () -> {
+            roadEditorToggle.setSelected(false);
+            roadEditorToggle.requestFocus();
+        }, this::runAppliedRoad, this::returnToT12);
+        roadEditorToggle.selectedProperty().addListener((property, was, open) -> {
+            if (open) {
+                demo.pause();
+                panels.controlsOpenProperty().set(false);
+                panels.analyticsOpenProperty().set(false);
+                roads.open();
+            } else {
+                keepFocusOutOf(roads.editorView());
+                roads.close();
+            }
+        });
+        for (BooleanProperty panel : List.of(panels.controlsOpenProperty(), panels.analyticsOpenProperty()))
+            panel.addListener((property, was, open) -> {
+                if (open) roadEditorToggle.setSelected(false);
+            });
+    }
+
+    /** Hands the focus back to the editor's button if it is in a view that is about to be hidden. */
+    private void keepFocusOutOf(Node view) {
+        if (dashboard.getScene() != null && isInside(dashboard.getScene().getFocusOwner(), view))
+            roadEditorToggle.requestFocus();
+    }
+
+    /** The demonstrations cannot be played while another road is on screen. */
+    private void makeWayForRoads() {
+        boolean traffic = roads.mode() == RoadWorkspace.Mode.TRAFFIC;
+        for (Node node : new Node[] {statusSidebar, playbackArea}) {
+            node.setVisible(traffic);
+            node.setManaged(traffic);
+        }
+        playbackArea.setDisable(!traffic);
+        showScene();
+    }
+
+    private void showScene() {
+        boolean traffic = roads.mode() == RoadWorkspace.Mode.TRAFFIC;
+        scenarioStatus.setText(traffic ? trafficTitle : "Road layout preview");
+        viewport.setPainter(traffic ? trafficPainter : roads.painter());
+    }
+
+    private void leaveRoads() {
+        roads.leave();
+        roadEditorToggle.setSelected(false);
+    }
+
+    /** The button that asks for this is about to be hidden, so the focus moves on to Play. */
+    private void runAppliedRoad() {
+        leaveRoads();
+        roadLayouts.setSelected(false);
+        demo.run(roads.applied());
+        playbackCardController.focusPlay();
+    }
+
+    private void returnToT12() {
+        roadEditorToggle.requestFocus();
+        leaveRoads();
+        roadLayouts.setSelected(false);
+        demo.setAdvanced(false); // does nothing unless an applied road was run
+        if (shown == null) showDemo();
+    }
+
+    RoadWorkspace roads() {
+        return roads;
     }
 
     PanelState panels() {
@@ -196,7 +306,15 @@ public class DashboardController {
 
     /** Only style classes change with the window size. The panels and their movement carry on. */
     private void followSize(Scene scene) {
-        Runnable update = () -> density.set(WindowPolicy.density(scene.getWidth(), scene.getHeight()));
+        Runnable update = () -> {
+            density.set(WindowPolicy.density(scene.getWidth(), scene.getHeight()));
+            boolean subtitle = WindowPolicy.fitsSubtitle(scene.getWidth());
+            dashboard.pseudoClassStateChanged(NARROW, !subtitle);
+            for (Node node : new Node[] {brandRule, brandSubtitle}) {
+                node.setVisible(subtitle);
+                node.setManaged(subtitle);
+            }
+        };
         scene.widthProperty().addListener((property, was, now) -> update.run());
         scene.heightProperty().addListener((property, was, now) -> update.run());
         update.run();
@@ -233,7 +351,7 @@ public class DashboardController {
     }
 
     /** Tab reaches a scroll area only while there is something to scroll to with the keys. */
-    private static BooleanBinding overflowing(ScrollPane area) {
+    static BooleanBinding overflowing(ScrollPane area) {
         Node content = area.getContent();
         return Bindings.createBooleanBinding(
                 () -> overflows(content.getLayoutBounds(), area),

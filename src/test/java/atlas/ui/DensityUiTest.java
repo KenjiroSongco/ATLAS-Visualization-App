@@ -108,7 +108,8 @@ class DensityUiTest {
                         || a.getMaxY() <= b.getMinY() + 0.5 || b.getMaxY() <= a.getMinY() + 0.5;
                 assertTrue(apart, where + ": " + shown.get(i) + " overlaps " + shown.get(j));
             }
-        for (String id : List.of("controlsToggle", "analyticsToggle", "scenarioStatus", "roadLayouts"))
+        for (String id : List.of("controlsToggle", "analyticsToggle", "scenarioStatus", "roadLayouts",
+                "roadEditorToggle"))
             assertInside(bounds(scene, id), bounds(scene, "topBar"), where + " " + id);
         for (String id : List.of("restartButton", "speedButton", "cycleTrack"))
             assertInside(bounds(scene, id), bounds(scene, "playbackCard"), where + " " + id);
@@ -404,17 +405,18 @@ class DensityUiTest {
         inWindow(1280, 700, scene -> {
             show(scene, true, true);
             assertEquals(List.of("controlsToggle", "analyticsToggle", "hideButton", "viewportHost",
-                    "playButton", "roadLayouts"), tabStops(scene));
+                    "playButton", "roadLayouts", "roadEditorToggle"), tabStops(scene));
             resize(scene, 1008, 488);
             assertEquals(List.of("controlsToggle", "analyticsToggle", "controlPanel", "hideButton",
-                    "viewportHost", "statusSidebar", "playButton", "roadLayouts"), tabStops(scene));
+                    "viewportHost", "statusSidebar", "playButton", "roadLayouts", "roadEditorToggle"),
+                    tabStops(scene));
             resize(scene, 853, 400);
             assertEquals(List.of("controlsToggle", "analyticsToggle", "controlPanel", "hideButton",
-                    "viewportHost", "statusSidebar", "analyticsStudio", "playButton", "roadLayouts"),
-                    tabStops(scene));
+                    "viewportHost", "statusSidebar", "analyticsStudio", "playButton", "roadLayouts",
+                    "roadEditorToggle"), tabStops(scene));
             resize(scene, 1280, 700);
             assertEquals(List.of("controlsToggle", "analyticsToggle", "hideButton", "viewportHost",
-                    "playButton", "roadLayouts"), tabStops(scene));
+                    "playButton", "roadLayouts", "roadEditorToggle"), tabStops(scene));
         });
     }
 

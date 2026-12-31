@@ -33,4 +33,9 @@ interface CycleRun {
 
     /** Whether a clearance is being held beyond its planned end. */
     boolean holding();
+
+    /** How many vehicles have arrived but found no room on the simulated road yet. */
+    default int waitingOutside() {
+        return 0;
+    }
 }

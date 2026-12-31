@@ -407,7 +407,8 @@ class PlaybackUiTest {
                 assertEquals(State.PAUSED, state(scene));
                 assertEquals("playButton", scene.getFocusOwner().getId(), "keeps the focus");
                 for (String id : List.of("stepButton", "nextPhaseButton", "speedButton",
-                        "roadLayouts", "controlsToggle", "analyticsToggle", "viewportHost", "restartButton")) {
+                        "roadLayouts", "roadEditorToggle", "controlsToggle", "analyticsToggle",
+                        "viewportHost", "restartButton")) {
                     key(scene, KeyCode.TAB);
                     assertEquals(id, scene.getFocusOwner().getId());
                 }
