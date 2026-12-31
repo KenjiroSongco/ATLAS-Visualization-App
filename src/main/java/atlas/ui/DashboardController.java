@@ -1,11 +1,15 @@
 package atlas.ui;
 
+import atlas.ui.WindowPolicy.Density;
 import javafx.beans.binding.Bindings;
+import javafx.beans.binding.BooleanBinding;
 import javafx.beans.binding.DoubleBinding;
 import javafx.beans.property.BooleanProperty;
-import javafx.beans.value.ObservableNumberValue;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.css.PseudoClass;
 import javafx.fxml.FXML;
+import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -18,7 +22,7 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 
-/** Connects the panel buttons to PanelState and shows each panel as the state says. */
+/** Connects the panel buttons to PanelState and fits the layout to the state and window size. */
 public class DashboardController {
     /** Set while the keyboard is in use. atlas.css draws the focus ring only then. */
     private static final PseudoClass KEYBOARD = PseudoClass.getPseudoClass("keyboard");
@@ -26,17 +30,22 @@ public class DashboardController {
     /** Green-time chart column widths: in the wide dock, and beside the Control Panel. */
     private static final double[] NAME_COLUMN = {85, 64};
     private static final double[] VALUE_COLUMN = {93, 55};
+    /** The same columns below regular density, where they do not change. */
+    private static final double[] SMALL_NAME_COLUMN = {52, 52};
+    private static final double[] SMALL_VALUE_COLUMN = {40, 40};
 
     private final PanelState panels = new PanelState();
     private final PanelTransition controlsTransition =
             new PanelTransition(panels.controlsOpenProperty());
     private final PanelTransition analyticsTransition =
             new PanelTransition(panels.analyticsOpenProperty());
+    private final ObjectProperty<Density> density = new SimpleObjectProperty<>(Density.REGULAR);
 
     @FXML private Region dashboard;
     @FXML private ToggleButton controlsToggle;
     @FXML private ToggleButton analyticsToggle;
-    @FXML private Region controlPanel;
+    @FXML private Region mainColumn;
+    @FXML private ScrollPane controlPanel;
     @FXML private ControlPanelController controlPanelController;
     @FXML private ScrollPane analyticsStudio;
     @FXML private ScrollPane statusSidebar;
@@ -50,7 +59,14 @@ public class DashboardController {
                 panels.controlsOpenProperty(), "control-drawer");
         reveal(analyticsStudio, RevealPane.Edge.BOTTOM, analyticsTransition,
                 panels.analyticsOpenProperty(), "analytics-drawer");
-        tightenChartBesideControlPanel();
+        fitDockToWindow();
+        sizeChartColumns();
+        // A closing panel is still on screen, but Tab must already pass it by.
+        controlPanel.focusTraversableProperty().bind(
+                panels.controlsOpenProperty().and(overflowing(controlPanel)));
+        analyticsStudio.focusTraversableProperty().bind(
+                panels.analyticsOpenProperty().and(overflowing(analyticsStudio)));
+        statusSidebar.focusTraversableProperty().bind(overflowing(statusSidebar));
 
         returnFocus(panels.controlsOpenProperty(), controlPanel, controlsToggle);
         returnFocus(panels.analyticsOpenProperty(), analyticsStudio, analyticsToggle);
@@ -62,13 +78,20 @@ public class DashboardController {
 
         panels.analyticsOpenProperty().addListener((property, was, open) -> {
             statusSidebarController.showCycleSummary(open);
-            holdSidebarScrollBar(open);
+            mainColumn.applyCss(); // hidden cards and panels keep old sizes until they are shown
+            steadySidebarScrollBar();
         });
         analyticsTransition.progressProperty().addListener(
-                (property, was, now) -> releaseSidebarScrollBar());
+                (property, was, now) -> steadySidebarScrollBar());
 
+        density.addListener((property, was, now) -> {
+            dashboard.getStyleClass().removeAll(was.styleClasses());
+            dashboard.getStyleClass().addAll(now.styleClasses());
+        });
         dashboard.sceneProperty().addListener((property, was, scene) -> {
-            if (scene != null) listenToKeyboard(scene);
+            if (scene == null) return;
+            listenToKeyboard(scene);
+            followSize(scene);
         });
     }
 
@@ -105,39 +128,73 @@ public class DashboardController {
         }
     }
 
-    /** The dock is narrower beside the Control Panel, and Figma tightens its chart there. */
-    private void tightenChartBesideControlPanel() {
-        var chart = (Parent) analyticsStudio.getContent();
-        var progress = controlsTransition.progressProperty();
-        for (Node name : chart.lookupAll(".green-name"))
-            ((Region) name).minWidthProperty().bind(between(NAME_COLUMN, progress));
-        for (Node value : chart.lookupAll(".green-value"))
-            ((Region) value).minWidthProperty().bind(between(VALUE_COLUMN, progress));
+    /** Only style classes change with the window size. The panels and their movement carry on. */
+    private void followSize(Scene scene) {
+        Runnable update = () -> density.set(WindowPolicy.density(scene.getWidth(), scene.getHeight()));
+        scene.widthProperty().addListener((property, was, now) -> update.run());
+        scene.heightProperty().addListener((property, was, now) -> update.run());
+        update.run();
     }
 
-    private static DoubleBinding between(double[] widths, ObservableNumberValue progress) {
-        return Bindings.createDoubleBinding(
-                () -> widths[0] + (widths[1] - widths[0]) * progress.doubleValue(), progress);
+    private RevealPane dock() {
+        return (RevealPane) analyticsStudio.getParent();
+    }
+
+    /** In a short window the dock shrinks and scrolls, so that the viewport stays usable. */
+    private void fitDockToWindow() {
+        dock().limitLength(gap -> WindowPolicy.dockLimit(mainColumn.getHeight(), gap));
+        mainColumn.heightProperty().addListener((property, was, now) -> {
+            dock().requestLayout();
+            steadySidebarScrollBar();
+        });
+    }
+
+    /** At regular density Figma tightens the chart's columns beside the Control Panel. */
+    private void sizeChartColumns() {
+        var chart = (Parent) analyticsStudio.getContent();
+        for (Node name : chart.lookupAll(".green-name"))
+            ((Region) name).minWidthProperty().bind(columnWidth(NAME_COLUMN, SMALL_NAME_COLUMN));
+        for (Node value : chart.lookupAll(".green-value"))
+            ((Region) value).minWidthProperty().bind(columnWidth(VALUE_COLUMN, SMALL_VALUE_COLUMN));
+    }
+
+    private DoubleBinding columnWidth(double[] regular, double[] small) {
+        var progress = controlsTransition.progressProperty();
+        return Bindings.createDoubleBinding(() -> {
+            double[] widths = density.get() == Density.REGULAR ? regular : small;
+            return widths[0] + (widths[1] - widths[0]) * progress.get();
+        }, progress, density);
+    }
+
+    /** Tab reaches a scroll area only while there is something to scroll to with the keys. */
+    private static BooleanBinding overflowing(ScrollPane area) {
+        Node content = area.getContent();
+        return Bindings.createBooleanBinding(
+                () -> overflows(content.getLayoutBounds(), area),
+                content.layoutBoundsProperty(), area.viewportBoundsProperty());
+    }
+
+    private static boolean overflows(Bounds content, ScrollPane area) {
+        Bounds viewport = area.getViewportBounds();
+        boolean scrollsSideways = area.getHbarPolicy() != ScrollPane.ScrollBarPolicy.NEVER;
+        return content.getHeight() > viewport.getHeight() + 0.5
+                || scrollsSideways && content.getWidth() > viewport.getWidth() + 0.5;
     }
 
     /**
      * The cards swap at once but the sidebar's height takes 250ms to follow, which would flash a
      * scroll bar in and out. While it moves, the bar is set to what the final height will need.
      */
-    private void holdSidebarScrollBar(boolean analyticsOpen) {
-        var dock = (RevealPane) analyticsStudio.getParent();
-        var column = (Region) dock.getParent();
-        double finalHeight = column.getHeight() - (analyticsOpen ? dock.fullLength() : 0);
-        boolean overflows = ((Region) statusSidebar.getContent()).prefHeight(-1) > finalHeight;
+    private void steadySidebarScrollBar() {
+        boolean open = panels.analyticsOpenProperty().get();
+        if (analyticsTransition.progressProperty().get() == (open ? 1 : 0)) {
+            statusSidebar.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+            return;
+        }
+        double finalHeight = mainColumn.getHeight() - (open ? dock().fullLength() : 0);
+        boolean overflows = statusSidebar.getContent().minHeight(-1) > finalHeight;
         statusSidebar.setVbarPolicy(
                 overflows ? ScrollPane.ScrollBarPolicy.ALWAYS : ScrollPane.ScrollBarPolicy.NEVER);
-        releaseSidebarScrollBar(); // already there if it was turned round before moving
-    }
-
-    private void releaseSidebarScrollBar() {
-        double destination = panels.analyticsOpenProperty().get() ? 1 : 0;
-        if (analyticsTransition.progressProperty().get() == destination)
-            statusSidebar.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
     }
 
     /** Closing a panel that holds the focus hands it back to the panel's button. */

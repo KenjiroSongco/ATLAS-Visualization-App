@@ -1,5 +1,6 @@
 package atlas.ui;
 
+import java.util.function.DoubleUnaryOperator;
 import javafx.beans.value.ObservableDoubleValue;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
@@ -20,6 +21,7 @@ final class RevealPane extends Region {
     private final Edge edge;
     private final ObservableDoubleValue progress;
     private final Rectangle clip = new Rectangle();
+    private DoubleUnaryOperator limit = gap -> Double.MAX_VALUE;
 
     private RevealPane(Region panel, Edge edge, ObservableDoubleValue progress) {
         this.panel = panel;
@@ -41,11 +43,24 @@ final class RevealPane extends Region {
         return reveal;
     }
 
+    /** Caps the panel's length, given its gap. Request layout when the answer changes. */
+    void limitLength(DoubleUnaryOperator limit) {
+        this.limit = limit;
+        requestLayout();
+    }
+
     /** The room taken when fully open: the panel and its gap. */
     double fullLength() {
-        return edge == Edge.LEFT
-                ? panel.prefWidth(-1) + getInsets().getRight()
-                : panel.prefHeight(-1) + getInsets().getTop();
+        return panelLength() + gap();
+    }
+
+    private double panelLength() {
+        double preferred = edge == Edge.LEFT ? panel.prefWidth(-1) : panel.prefHeight(-1);
+        return Math.min(preferred, limit.applyAsDouble(gap()));
+    }
+
+    private double gap() {
+        return edge == Edge.LEFT ? getInsets().getRight() : getInsets().getTop();
     }
 
     @Override protected double computePrefWidth(double height) {
@@ -69,14 +84,14 @@ final class RevealPane extends Region {
         double height = getHeight();
         boolean open = progress.get() >= 1;
         if (edge == Edge.LEFT) {
-            double full = panel.prefWidth(-1);
+            double full = panelLength();
             double showing = snapSizeX(progress.get() * full);
             panel.resizeRelocate(showing - full, 0, full, height);
             clip.setWidth(showing);
             clip.setHeight(height);
         } else {
-            double full = panel.prefHeight(-1);
-            double gap = snapSpaceY(progress.get() * getInsets().getTop());
+            double full = panelLength();
+            double gap = snapSpaceY(progress.get() * gap());
             panel.resizeRelocate(0, gap, width, full);
             clip.setY(gap);
             clip.setWidth(width);

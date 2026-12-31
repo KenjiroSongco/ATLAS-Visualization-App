@@ -30,12 +30,12 @@
         </HBox>
     </top>
     <center>
-        <HBox fx:id="workspace" styleClass="workspace">
+        <HBox fx:id="workspace" minHeight="0.0" styleClass="workspace">
             <children>
                 <fx:include fx:id="controlPanel" source="control-panel.fxml" />
-                <VBox styleClass="main-column" HBox.hgrow="ALWAYS">
+                <VBox fx:id="mainColumn" minHeight="0.0" styleClass="main-column" HBox.hgrow="ALWAYS">
                     <children>
-                        <HBox styleClass="stage-row" VBox.vgrow="ALWAYS">
+                        <HBox minHeight="0.0" styleClass="stage-row" VBox.vgrow="ALWAYS">
                             <children>
                                 <StackPane fx:id="viewportHost" styleClass="viewport-host" HBox.hgrow="ALWAYS">
                                     <children>

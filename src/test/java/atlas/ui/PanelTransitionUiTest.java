@@ -224,7 +224,7 @@ class PanelTransitionUiTest {
 
     @Test void theSidebarKeepsItsScrollBarThroughATransitionInAShortWindow() throws Exception {
         run(() -> {
-            Scene scene = scene(1440, 700);
+            Scene scene = scene(1024, 496);
             var sidebar = (ScrollPane) node(scene, "statusSidebar");
             fire(scene, "analyticsToggle");
             hold(scene, analytics(scene), 25);
@@ -342,15 +342,15 @@ class PanelTransitionUiTest {
                     && scene.getWidth() < 1290);
             run(() -> {
                 layout(scene);
-                assertEquals(scene.getWidth() - 32 - 340, bounds(scene, "viewportHost").getMaxX(), 2);
+                assertEquals(scene.getWidth() - 16 - 284, bounds(scene, "viewportHost").getMaxX(), 2);
                 controls(scene).animation().play();
             });
             await("the panel to open", () -> controls(scene).progressProperty().get() == 1);
             run(() -> {
                 layout(scene);
-                assertEquals(356, bounds(scene, "viewportHost").getMinX(), 2);
-                assertEquals(scene.getWidth() - 32 - 340, bounds(scene, "viewportHost").getMaxX(), 2);
-                assertEquals(304, bounds(scene, "controlPanel").getWidth(), 1);
+                assertEquals(292, bounds(scene, "viewportHost").getMinX(), 2);
+                assertEquals(scene.getWidth() - 16 - 284, bounds(scene, "viewportHost").getMaxX(), 2);
+                assertEquals(264, bounds(scene, "controlPanel").getWidth(), 1);
             });
         } finally {
             run(stage::close);

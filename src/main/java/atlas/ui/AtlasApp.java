@@ -22,10 +22,6 @@ public class AtlasApp extends Application {
     static final List<String> FONTS =
             List.of("Inter-Regular.ttf", "Inter-Medium.ttf", "Inter-SemiBold.ttf", "Inter-Bold.ttf");
 
-    /** Content size of the approved design. */
-    private static final double DESIGN_WIDTH = 1440;
-    private static final double DESIGN_HEIGHT = 900;
-
     @Override
     public void start(Stage stage) throws IOException {
         List<String> missing = loadFonts();
@@ -33,15 +29,18 @@ public class AtlasApp extends Application {
             System.getLogger(AtlasApp.class.getName()).log(System.Logger.Level.WARNING,
                     "Using the system font where these did not load: " + missing);
         Parent root = FXMLLoader.load(resource(DASHBOARD));
+        Rectangle2D screen = Screen.getPrimary().getVisualBounds();
+        var opening = WindowPolicy.opening(screen.getWidth(), screen.getHeight());
+        var minimum = WindowPolicy.minimumWindow(screen.getWidth(), screen.getHeight());
         stage.setTitle(TITLE);
-        stage.setScene(new Scene(root, DESIGN_WIDTH, DESIGN_HEIGHT));
+        stage.setScene(new Scene(root, opening.width(), opening.height()));
+        stage.setMinWidth(minimum.width());
+        stage.setMinHeight(minimum.height());
+        stage.setMaximized(opening.maximized());
         // Otherwise JavaFX focuses the first toggle on the first frame, before any focus ring shows:
         // Space would press it and the first Tab would pass it by. The root does nothing and is not a
         // Tab stop. This runs once, so focus is kept when the window is left and returned to.
         root.requestFocus();
-        Rectangle2D screen = Screen.getPrimary().getVisualBounds();
-        if (screen.getWidth() < DESIGN_WIDTH || screen.getHeight() < DESIGN_HEIGHT)
-            stage.setMaximized(true);
         stage.show();
     }
 

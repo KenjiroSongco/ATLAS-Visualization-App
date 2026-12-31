@@ -8,7 +8,7 @@
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
-<ScrollPane fx:id="analyticsStudio" fitToHeight="true" fitToWidth="true" vbarPolicy="NEVER" styleClass="analytics-studio"
+<ScrollPane fx:id="analyticsStudio" accessibleText="Analytics" fitToHeight="true" fitToWidth="true" styleClass="scroll-area, analytics-studio"
             xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1">
     <content>
         <HBox styleClass="dock">
@@ -19,7 +19,7 @@
                             <children>
                                 <Label minWidth="-Infinity" styleClass="dock-title" text="Green time by phase" />
                                 <Region HBox.hgrow="ALWAYS" />
-                                <Label styleClass="dock-unit" text="Seconds" />
+                                <Label minWidth="-Infinity" styleClass="dock-unit" text="Seconds" />
                             </children>
                         </HBox>
                         <VBox styleClass="green-rows">
@@ -61,11 +61,11 @@
                         <Label styleClass="dock-title" text="Traffic measurements" />
                         <GridPane styleClass="measurements-table">
                             <columnConstraints>
-                                <ColumnConstraints prefWidth="120.0" />
-                                <ColumnConstraints halignment="RIGHT" prefWidth="95.0" />
-                                <ColumnConstraints halignment="RIGHT" prefWidth="143.0" />
-                                <ColumnConstraints halignment="RIGHT" prefWidth="151.0" />
-                                <ColumnConstraints halignment="RIGHT" prefWidth="166.0" />
+                                <ColumnConstraints minWidth="50.0" prefWidth="120.0" />
+                                <ColumnConstraints halignment="RIGHT" minWidth="50.0" prefWidth="95.0" />
+                                <ColumnConstraints halignment="RIGHT" minWidth="92.0" prefWidth="143.0" />
+                                <ColumnConstraints halignment="RIGHT" minWidth="58.0" prefWidth="151.0" />
+                                <ColumnConstraints halignment="RIGHT" minWidth="64.0" prefWidth="166.0" />
                             </columnConstraints>
                             <children>
                                 <Label styleClass="dock-column" text="Phase" />

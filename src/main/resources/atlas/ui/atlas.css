@@ -1,6 +1,7 @@
 /*
- * ATLAS dashboard, regular density. Sizes and colors come from Figma frames 6:606, 6:683, 6:796
- * and 6:906 (1440x900) unless a comment says otherwise.
+ * ATLAS dashboard. Regular density comes first, and compact and constrained adjust it at the end.
+ * Regular sizes and all colors come from Figma frames 6:606, 6:683, 6:796 and 6:906 (1440x900)
+ * unless a comment says otherwise.
  */
 
 /* Tokens */
@@ -27,6 +28,8 @@
     -atlas-disabled-primary: #c9c9c9;
     /* Not in Figma: keyboard focus */
     -atlas-focus: #1f5fbf;
+    /* Not in Figma: scroll bars. 3:1 against both the canvas and white */
+    -atlas-scroll-thumb: #8a8a8a;
 
     -fx-font-family: "Inter";
     -fx-font-size: 15px;
@@ -561,4 +564,451 @@
 /* Sits the text 2px higher in the 30px row, as in the frame. */
 .measurements-table > .table-cell-text {
     -fx-padding: 0 0 6px 0;
+}
+
+/*
+ * Scroll areas. Not in Figma. The bar takes 10px and its thumb shows 6px of that; the track appears
+ * under the pointer. No arrow buttons: the wheel, dragging, clicking the track and the keys all work.
+ */
+.scroll-area > .scroll-bar {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+.scroll-area > .scroll-bar:vertical {
+    -fx-pref-width: 10px;
+}
+.scroll-area > .scroll-bar:horizontal {
+    -fx-pref-height: 10px;
+}
+.scroll-area > .scroll-bar > .increment-button, .scroll-area > .scroll-bar > .decrement-button {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+.scroll-area > .scroll-bar > .increment-button > .increment-arrow,
+.scroll-area > .scroll-bar > .decrement-button > .decrement-arrow {
+    -fx-shape: "";
+    -fx-padding: 0;
+}
+.scroll-area > .scroll-bar > .track-background {
+    -fx-background-color: transparent;
+}
+.scroll-area > .scroll-bar > .track {
+    -fx-background-color: transparent;
+    -fx-background-insets: 2px;
+    -fx-background-radius: 3px;
+}
+.scroll-area > .scroll-bar:hover > .track {
+    -fx-background-color: -atlas-hover;
+}
+.scroll-area > .scroll-bar > .thumb {
+    -fx-background-color: -atlas-scroll-thumb;
+    -fx-background-insets: 2px;
+    -fx-background-radius: 3px;
+}
+.scroll-area > .scroll-bar > .thumb:hover {
+    -fx-background-color: -atlas-muted;
+}
+.scroll-area > .scroll-bar > .thumb:pressed {
+    -fx-background-color: -atlas-ink;
+}
+.scroll-area > .corner {
+    -fx-background-color: transparent;
+}
+/* A scroll area can be focused only while it overflows. Same ring as the buttons. */
+.root:keyboard .scroll-area:focused {
+    -fx-border-color: -atlas-focus;
+    -fx-border-width: 2px;
+    -fx-border-insets: -4px;
+    -fx-border-radius: 16px;
+}
+
+/*
+ * Compact density: scenes from 1000x640 up to 1400x900. DashboardController puts the class on the
+ * root. Not in Figma. Rows and fields shrink from their preferred to their minimum height before
+ * anything scrolls.
+ */
+.compact .button, .compact .toggle-button {
+    -fx-font-size: 14px;
+    -fx-min-height: 32px;
+    -fx-pref-height: 32px;
+    -fx-max-height: 32px;
+}
+.compact .card-title {
+    -fx-font-size: 16px;
+}
+.compact .top-bar {
+    -fx-spacing: 12px;
+    -fx-padding: 0 16px 0 16px;
+    -fx-min-height: 56px;
+    -fx-pref-height: 56px;
+}
+.compact .brand {
+    -fx-spacing: 16px;
+    -fx-pref-width: 270px;
+}
+.compact .brand-name {
+    -fx-font-size: 24px;
+}
+.compact .brand-subtitle {
+    -fx-font-size: 16px;
+}
+.compact .road-layouts {
+    -fx-pref-width: 124px;
+}
+.compact .scenario-status {
+    -fx-font-size: 14px;
+    -fx-padding: 0 8px 2px 0;
+}
+.compact .panel-toggle {
+    -fx-pref-width: 132px;
+}
+
+.compact .workspace {
+    -fx-padding: 12px 16px 12px 16px;
+}
+.compact .stage-row {
+    -fx-spacing: 12px;
+}
+.compact .control-drawer {
+    -fx-padding: 0 12px 0 0;
+}
+.compact .analytics-drawer {
+    -fx-padding: 12px 0 0 0;
+}
+
+.compact .playback-area {
+    -fx-padding: 0 16px 12px 16px;
+}
+.compact .playback-card {
+    -fx-padding: 10px 16px 10px 16px;
+    -fx-spacing: 8px;
+    -fx-min-height: 112px;
+    -fx-pref-height: 112px;
+}
+.compact .playback-title {
+    -fx-font-size: 16px;
+}
+.compact .playback-note, .compact .playback-mode {
+    -fx-font-size: 13px;
+}
+.compact .cycle-track {
+    -fx-min-height: 20px;
+    -fx-pref-height: 20px;
+}
+.compact .restart {
+    -fx-pref-width: 84px;
+}
+.compact .play {
+    -fx-pref-width: 90px;
+}
+.compact .step {
+    -fx-pref-width: 66px;
+}
+.compact .next-phase {
+    -fx-pref-width: 112px;
+}
+.compact .speed {
+    -fx-pref-width: 104px;
+}
+
+.compact .status-sidebar {
+    -fx-min-width: 272px;
+    -fx-pref-width: 272px;
+}
+.compact .status-cards {
+    -fx-spacing: 10px;
+}
+.compact .active-phase-card {
+    -fx-padding: 10px 14px 10px 14px;
+    -fx-min-height: 108px;
+    -fx-pref-height: 108px;
+}
+.compact .card-caption {
+    -fx-font-size: 12px;
+    -fx-min-height: 15px;
+    -fx-max-height: 15px;
+}
+.compact .phase-status {
+    -fx-font-size: 18px;
+    -fx-padding: 4px 0 0 0;
+    -fx-min-height: 27px;
+    -fx-max-height: 27px;
+}
+.compact .countdown {
+    -fx-padding: 2px 0 6px 0;
+    -fx-min-height: 40px;
+    -fx-max-height: 40px;
+}
+.compact .countdown-value {
+    -fx-font-size: 26px;
+}
+.compact .countdown-unit {
+    -fx-font-size: 13px;
+    -fx-padding: 0 0 4px 0;
+}
+.compact .allocation-card {
+    -fx-padding: 10px 14px 8px 14px;
+    -fx-spacing: 6px;
+    -fx-min-height: -1;
+    -fx-pref-height: -1;
+}
+.compact .allocation-table {
+    -fx-vgap: 0;
+}
+.compact .table-header {
+    -fx-font-size: 12px;
+    -fx-padding: 0 0 4px 0;
+}
+.compact .table-cell-text {
+    -fx-font-size: 14px;
+    -fx-padding: 0 0 1px 0;
+}
+.compact .table-row {
+    -fx-min-height: 20px;
+    -fx-pref-height: 32px;
+    -fx-border-insets: 0 -6px 0 -6px;
+}
+.compact .scoring-card {
+    -fx-padding: 10px 14px 10px 14px;
+    -fx-spacing: 6px;
+    -fx-min-height: -1;
+    -fx-pref-height: -1;
+}
+.compact .scoring-title {
+    -fx-font-size: 15px;
+    -fx-padding: 0;
+}
+.compact .field-name, .compact .field-value {
+    -fx-font-size: 14px;
+}
+.compact .summary-card {
+    -fx-padding: 10px 14px 10px 14px;
+    -fx-spacing: 4px;
+    -fx-min-height: -1;
+    -fx-pref-height: -1;
+}
+.compact .summary-card > .card-title {
+    -fx-padding: 0 0 2px 0;
+}
+
+.compact .control-panel {
+    -fx-min-width: 264px;
+    -fx-pref-width: 264px;
+    -fx-max-width: 264px;
+}
+.compact .control-content {
+    -fx-padding: 10px 13px 12px 13px;
+}
+.compact .panel-header {
+    -fx-min-height: 32px;
+    -fx-pref-height: 36px;
+    -fx-max-height: 36px;
+}
+.compact .hide {
+    -fx-pref-width: 56px;
+}
+.compact .panel-subtitle {
+    -fx-font-size: 14px;
+    -fx-padding: 4px 0 0 0;
+    -fx-min-height: 24px;
+    -fx-pref-height: 30px;
+}
+.compact .panel-rule {
+    -fx-background-insets: 8px 0 0 0;
+    -fx-min-height: 9px;
+    -fx-max-height: 9px;
+}
+.compact .input-headers {
+    -fx-padding: 8px 0 0 0;
+    -fx-min-height: 27px;
+    -fx-pref-height: 34px;
+    -fx-max-height: 34px;
+}
+.compact .input-header {
+    -fx-font-size: 13px;
+}
+.compact .phase-header {
+    -fx-pref-width: 66px;
+}
+.compact .speed-header {
+    -fx-padding: 0 0 0 22px;
+    -fx-pref-width: 96px;
+}
+.compact .input-grid {
+    -fx-vgap: 8px;
+}
+.compact .input-phase {
+    -fx-font-size: 14px;
+}
+.compact .input-field {
+    -fx-font-size: 14px;
+    -fx-min-height: 28px;
+    -fx-pref-height: 38px;
+}
+.compact .input-note {
+    -fx-font-size: 13px;
+    -fx-padding: 10px 0 0 0;
+    -fx-min-height: 46px;
+    -fx-pref-height: 60px;
+    -fx-max-height: 60px;
+}
+.compact .unavailable-note {
+    -fx-font-size: 12px;
+    -fx-padding: 6px 0 0 0;
+    -fx-min-height: 27px;
+    -fx-pref-height: 34px;
+    -fx-max-height: 34px;
+}
+.compact .wide {
+    -fx-min-width: 230px;
+    -fx-pref-width: 238px;
+}
+.compact .reset-row {
+    -fx-padding: 8px 0 0 0;
+}
+
+.compact .analytics-studio {
+    -fx-min-height: 160px;
+    -fx-pref-height: 160px;
+    -fx-max-height: 160px;
+}
+.compact .dock {
+    -fx-spacing: 12px;
+}
+.compact .green-card {
+    -fx-padding: 10px 14px 10px 14px;
+    -fx-spacing: 8px;
+    -fx-min-width: 244px;
+    -fx-pref-width: 300px;
+}
+.compact .measurements-card {
+    -fx-padding: 10px 23px 4px 20px;
+    -fx-spacing: 6px;
+    -fx-min-width: 380px;
+}
+.compact .dock-header, .compact .dock-title {
+    -fx-min-height: 20px;
+    -fx-max-height: 20px;
+}
+.compact .dock-title {
+    -fx-font-size: 16px;
+}
+.compact .dock-unit, .compact .dock-column {
+    -fx-font-size: 12px;
+}
+.compact .dock-column {
+    -fx-padding: 0 0 3px 0;
+}
+.compact .green-rows {
+    -fx-spacing: 7px;
+}
+.compact .green-row {
+    -fx-min-height: 18px;
+    -fx-max-height: 18px;
+}
+.compact .green-name, .compact .green-value {
+    -fx-font-size: 14px;
+}
+.compact .green-track {
+    -fx-min-height: 12px;
+    -fx-pref-height: 12px;
+    -fx-max-height: 12px;
+}
+.compact .measurement-row {
+    -fx-min-height: 20px;
+    -fx-pref-height: 24px;
+}
+.compact .measurements-table > .table-cell-text {
+    -fx-padding: 0 0 2px 0;
+}
+
+/*
+ * Constrained density: anything smaller. The root has both classes, so these adjust compact. Text
+ * keeps its compact size; only the space around it shrinks.
+ */
+.constrained .button, .constrained .toggle-button {
+    -fx-min-height: 30px;
+    -fx-pref-height: 30px;
+    -fx-max-height: 30px;
+}
+.constrained .top-bar {
+    -fx-padding: 0 12px 0 12px;
+    -fx-min-height: 48px;
+    -fx-pref-height: 48px;
+}
+.constrained .brand {
+    -fx-pref-width: 244px;
+}
+.constrained .road-layouts {
+    -fx-pref-width: 116px;
+}
+.constrained .panel-toggle {
+    -fx-pref-width: 124px;
+}
+.constrained .workspace {
+    -fx-padding: 8px 12px 8px 12px;
+}
+.constrained .stage-row {
+    -fx-spacing: 8px;
+}
+/* The supported sizes leave at least 320x180. Below them the viewport gives way, not the panels. */
+.constrained .viewport-host {
+    -fx-min-width: 0;
+    -fx-min-height: 0;
+}
+.constrained .control-drawer {
+    -fx-padding: 0 8px 0 0;
+}
+.constrained .analytics-drawer {
+    -fx-padding: 8px 0 0 0;
+}
+.constrained .playback-area {
+    -fx-padding: 0 12px 8px 12px;
+}
+.constrained .playback-card {
+    -fx-padding: 7px 12px 7px 12px;
+    -fx-spacing: 5px;
+    -fx-min-height: 92px;
+    -fx-pref-height: 92px;
+}
+.constrained .cycle-track {
+    -fx-min-height: 14px;
+    -fx-pref-height: 14px;
+}
+.constrained .status-sidebar {
+    -fx-min-width: 240px;
+    -fx-pref-width: 240px;
+}
+.constrained .status-cards {
+    -fx-spacing: 8px;
+}
+.constrained .active-phase-card {
+    -fx-padding: 8px 14px 8px 14px;
+    -fx-min-height: 104px;
+    -fx-pref-height: 104px;
+}
+.constrained .analytics-studio {
+    -fx-min-height: 140px;
+    -fx-pref-height: 140px;
+    -fx-max-height: 140px;
+}
+.constrained .dock {
+    -fx-spacing: 8px;
+}
+.constrained .green-card {
+    -fx-padding: 6px 12px 6px 12px;
+    -fx-spacing: 4px;
+    -fx-min-width: 238px;
+}
+.constrained .green-rows {
+    -fx-spacing: 4px;
+}
+.constrained .measurements-card {
+    -fx-padding: 6px 23px 2px 20px;
+    -fx-spacing: 2px;
+    -fx-min-width: 357px;
+}
+.constrained .measurement-row {
+    -fx-min-height: 19px;
+    -fx-pref-height: 20px;
 }

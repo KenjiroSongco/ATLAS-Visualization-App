@@ -386,7 +386,7 @@ class DashboardUiTest {
 
     @Test void theSidePanelsScrollInsteadOfOverflowingWhenTheWindowIsShort() throws Exception {
         onFx(() -> {
-            Scene scene = scene(1440, 700);
+            Scene scene = scene(1024, 496);
             press(scene, "controlsToggle");
             press(scene, "analyticsToggle");
             for (String id : List.of("controlPanel", "statusSidebar")) {
@@ -397,6 +397,20 @@ class DashboardUiTest {
                         id + " overlaps the playback card");
             }
             assertTrue(bounds(scene, "viewportHost").getHeight() >= 180);
+            return null;
+        });
+    }
+
+    @Test void theSidePanelsDoNotScrollWhereCompactFits() throws Exception {
+        onFx(() -> {
+            Scene scene = scene(1440, 700);
+            press(scene, "controlsToggle");
+            press(scene, "analyticsToggle");
+            for (String id : List.of("controlPanel", "statusSidebar")) {
+                var pane = (ScrollPane) scene.lookup("#" + id);
+                assertTrue(pane.getContent().getLayoutBounds().getHeight()
+                        <= pane.getViewportBounds().getHeight() + 0.5, id + " should not scroll");
+            }
             return null;
         });
     }
