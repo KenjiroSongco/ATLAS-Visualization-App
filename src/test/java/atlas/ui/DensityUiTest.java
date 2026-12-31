@@ -403,15 +403,17 @@ class DensityUiTest {
     @Test void scrollAreasAreTabStopsOnlyWhileTheyOverflow() throws Exception {
         inWindow(1280, 700, scene -> {
             show(scene, true, true);
-            assertEquals(List.of("controlsToggle", "analyticsToggle", "hideButton"), tabStops(scene));
+            assertEquals(List.of("controlsToggle", "analyticsToggle", "hideButton", "viewportHost",
+                    "playButton"), tabStops(scene));
             resize(scene, 1008, 488);
             assertEquals(List.of("controlsToggle", "analyticsToggle", "controlPanel", "hideButton",
-                    "statusSidebar"), tabStops(scene));
+                    "viewportHost", "statusSidebar", "playButton"), tabStops(scene));
             resize(scene, 853, 400);
             assertEquals(List.of("controlsToggle", "analyticsToggle", "controlPanel", "hideButton",
-                    "statusSidebar", "analyticsStudio"), tabStops(scene));
+                    "viewportHost", "statusSidebar", "analyticsStudio", "playButton"), tabStops(scene));
             resize(scene, 1280, 700);
-            assertEquals(List.of("controlsToggle", "analyticsToggle", "hideButton"), tabStops(scene));
+            assertEquals(List.of("controlsToggle", "analyticsToggle", "hideButton", "viewportHost",
+                    "playButton"), tabStops(scene));
         });
     }
 
@@ -443,8 +445,8 @@ class DensityUiTest {
             hold(scene, transition, 125);
             assertHeldAndOverflowing(scene, "controlPanel", transition);
             assertAll("closing",
-                    () -> assertEquals("statusSidebar", tabFrom(scene, "analyticsToggle", false), "Tab"),
-                    () -> assertEquals("analyticsToggle", tabFrom(scene, "statusSidebar", true), "Shift+Tab"));
+                    () -> assertEquals("viewportHost", tabFrom(scene, "analyticsToggle", false), "Tab"),
+                    () -> assertEquals("analyticsToggle", tabFrom(scene, "viewportHost", true), "Shift+Tab"));
             assertHeldAndOverflowing(scene, "controlPanel", transition);
 
             fire(scene, "controlsToggle");
@@ -465,10 +467,10 @@ class DensityUiTest {
             fire(scene, "analyticsToggle");
             hold(scene, transition, 125);
             assertHeldAndOverflowing(scene, "analyticsStudio", transition);
-            // The dock is the last stop, so without it both directions wrap around.
+            // The dock lies between the sidebar and Play.
             assertAll("closing",
-                    () -> assertEquals("controlsToggle", tabFrom(scene, "statusSidebar", false), "Tab"),
-                    () -> assertEquals("statusSidebar", tabFrom(scene, "controlsToggle", true), "Shift+Tab"));
+                    () -> assertEquals("playButton", tabFrom(scene, "statusSidebar", false), "Tab"),
+                    () -> assertEquals("statusSidebar", tabFrom(scene, "playButton", true), "Shift+Tab"));
             assertHeldAndOverflowing(scene, "analyticsStudio", transition);
 
             fire(scene, "analyticsToggle");
@@ -476,7 +478,7 @@ class DensityUiTest {
             assertHeldAndOverflowing(scene, "analyticsStudio", transition);
             assertAll("turned round",
                     () -> assertEquals("analyticsStudio", tabFrom(scene, "statusSidebar", false), "Tab"),
-                    () -> assertEquals("analyticsStudio", tabFrom(scene, "controlsToggle", true), "Shift+Tab"));
+                    () -> assertEquals("analyticsStudio", tabFrom(scene, "playButton", true), "Shift+Tab"));
         });
     }
 

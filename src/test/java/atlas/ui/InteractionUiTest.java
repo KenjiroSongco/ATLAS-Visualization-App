@@ -114,13 +114,25 @@ class InteractionUiTest {
             press(KeyCode.TAB);
             assertEquals("analyticsToggle", focused());
             press(KeyCode.TAB);
-            assertEquals("controlsToggle", focused(), "closed panel and disabled buttons are skipped");
+            assertEquals("viewportHost", focused(), "the closed panel is skipped");
+            press(KeyCode.TAB);
+            assertEquals("playButton", focused(), "disabled buttons are skipped");
+            press(KeyCode.TAB);
+            assertEquals("controlsToggle", focused(), "disabled buttons are skipped");
             click("controlsToggle");
             focus("analyticsToggle");
             press(KeyCode.TAB);
             assertEquals("hideButton", focused());
             press(KeyCode.TAB);
+            assertEquals("viewportHost", focused());
+            press(KeyCode.TAB);
+            assertEquals("playButton", focused());
+            press(KeyCode.TAB);
             assertEquals("controlsToggle", focused());
+            press(KeyCode.TAB, true, false);
+            assertEquals("playButton", focused());
+            press(KeyCode.TAB, true, false);
+            assertEquals("viewportHost", focused());
             press(KeyCode.TAB, true, false);
             assertEquals("hideButton", focused());
             press(KeyCode.TAB, true, false);
@@ -189,7 +201,7 @@ class InteractionUiTest {
             focus("analyticsToggle");
             Event.fireEvent(scene.getFocusOwner(), new KeyEvent(
                     KeyEvent.KEY_PRESSED, "", "", KeyCode.TAB, false, false, false, false));
-            assertEquals("controlsToggle", focused());
+            assertEquals("viewportHost", focused());
         });
     }
 
@@ -270,6 +282,7 @@ class InteractionUiTest {
             click("controlsToggle");
             assertStates("controlsToggle", "#1C1C1C", "#333333", "#000000");
             assertStates("hideButton", "#EFEFEF", "#E4E4E4", "#D7D7D7");
+            assertStates("playButton", "#1C1C1C", "#333333", "#000000");
         });
     }
 
@@ -277,7 +290,8 @@ class InteractionUiTest {
         run(() -> {
             assertStates("roadLayouts", "#EFEFEF", "#EFEFEF", "#EFEFEF");
             assertStates("restartButton", "#EFEFEF", "#EFEFEF", "#EFEFEF");
-            assertStates("playButton", "#C9C9C9", "#C9C9C9", "#C9C9C9");
+            click("controlsToggle");
+            assertStates("applyButton", "#C9C9C9", "#C9C9C9", "#C9C9C9");
         });
     }
 }

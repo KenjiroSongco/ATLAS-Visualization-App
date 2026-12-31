@@ -1,18 +1,28 @@
 package atlas.ui;
 
+import atlas.road.StandardUrban;
+import atlas.simulation.DemoPlayback;
+import atlas.simulation.T12Demo;
 import atlas.ui.WindowPolicy.Density;
+import atlas.ui.viewport.RoadPainter;
+import atlas.ui.viewport.SceneryPainter;
+import atlas.ui.viewport.TrafficPainter;
+import atlas.ui.viewport.ViewportNavigation;
+import atlas.ui.viewport.ViewportPane;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
 import javafx.beans.binding.DoubleBinding;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.value.ObservableValue;
 import javafx.css.PseudoClass;
 import javafx.fxml.FXML;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.input.KeyCode;
@@ -21,8 +31,13 @@ import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.stage.Window;
 
-/** Connects the panel buttons to PanelState and fits the layout to the state and window size. */
+/**
+ * Connects the panel buttons to PanelState and fits the layout to the state and window size. Once Play
+ * is pressed, also shows the traffic demonstration in the viewport, sidebar and playback card.
+ */
 public class DashboardController {
     /** Set while the keyboard is in use. atlas.css draws the focus ring only then. */
     private static final PseudoClass KEYBOARD = PseudoClass.getPseudoClass("keyboard");
@@ -40,18 +55,30 @@ public class DashboardController {
     private final PanelTransition analyticsTransition =
             new PanelTransition(panels.analyticsOpenProperty());
     private final ObjectProperty<Density> density = new SimpleObjectProperty<>(Density.REGULAR);
+    private final ViewportPane viewport = new ViewportPane();
+    private final TrafficDemo demo = new TrafficDemo();
+    private boolean demoOpen;
+    private ObservableValue<Boolean> windowShowing;
 
     @FXML private Region dashboard;
+    @FXML private Label scenarioStatus;
     @FXML private ToggleButton controlsToggle;
     @FXML private ToggleButton analyticsToggle;
     @FXML private Region mainColumn;
+    @FXML private StackPane viewportHost;
     @FXML private ScrollPane controlPanel;
     @FXML private ControlPanelController controlPanelController;
     @FXML private ScrollPane analyticsStudio;
     @FXML private ScrollPane statusSidebar;
     @FXML private StatusSidebarController statusSidebarController;
+    @FXML private PlaybackBarController playbackCardController;
 
     @FXML private void initialize() {
+        viewport.setPainter(SceneryPainter.over(
+                new RoadPainter(StandardUrban.GEOMETRY), StandardUrban.GEOMETRY));
+        viewportHost.getChildren().add(viewport);
+        ViewportNavigation.install(viewportHost, viewport);
+
         connect(controlsToggle, panels.controlsOpenProperty(), "Controls");
         connect(analyticsToggle, panels.analyticsOpenProperty(), "Analytics");
 
@@ -93,10 +120,40 @@ public class DashboardController {
             listenToKeyboard(scene);
             followSize(scene);
         });
+
+        playbackCardController.connect(demo);
+        demo.setOnChange(this::showDemo);
+        windowShowing = dashboard.sceneProperty()
+                .flatMap(Scene::windowProperty).flatMap(Window::showingProperty).orElse(false);
+        windowShowing.addListener((property, was, showing) -> demo.setWindowShowing(showing));
+    }
+
+    /** The first time, replaces the static intersection. The camera and the panels stay as they are. */
+    private void showDemo() {
+        DemoPlayback playback = demo.playback();
+        if (!demoOpen) {
+            demoOpen = true;
+            scenarioStatus.setText(T12Demo.TITLE);
+            playbackCardController.open(playback);
+            statusSidebarController.showPlan(playback.plan());
+            viewport.setPainter(new TrafficPainter(
+                    T12Demo.GEOMETRY, playback::vehicles, playback::signal));
+        }
+        playbackCardController.show(playback);
+        statusSidebarController.showSignal(playback.signal());
+        viewport.repaint();
     }
 
     PanelState panels() {
         return panels;
+    }
+
+    TrafficDemo demo() {
+        return demo;
+    }
+
+    ViewportPane viewport() {
+        return viewport;
     }
 
     PanelTransition controlsTransition() {

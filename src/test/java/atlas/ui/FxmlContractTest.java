@@ -54,11 +54,16 @@ class FxmlContractTest {
         }
     }
 
-    @Test void theTemporaryContentIsLabelledAsAPlaceholder() throws Exception {
-        var labels = dashboard().getElementsByTagName("Label");
-        boolean found = false;
-        for (int i = 0; i < labels.getLength(); i++)
-            found |= ((Element) labels.item(i)).getAttribute("text").contains("placeholder");
-        assertTrue(found, "no label says \"placeholder\"");
+    /** The controller adds the drawing. Anything declared here would cover it. */
+    @Test void theViewportHostIsLeftEmptyForTheDrawing() throws Exception {
+        var panes = dashboard().getElementsByTagName("StackPane");
+        int hosts = 0;
+        for (int i = 0; i < panes.getLength(); i++) {
+            Element pane = (Element) panes.item(i);
+            if (!pane.getAttribute("fx:id").equals("viewportHost")) continue;
+            hosts++;
+            assertEquals(0, pane.getElementsByTagName("*").getLength(), "elements in the viewport host");
+        }
+        assertEquals(1, hosts);
     }
 }
