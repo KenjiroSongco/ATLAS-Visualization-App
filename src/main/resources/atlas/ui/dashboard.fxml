@@ -37,16 +37,7 @@
                     <children>
                         <HBox minHeight="0.0" styleClass="stage-row" VBox.vgrow="ALWAYS">
                             <children>
-                                <StackPane fx:id="viewportHost" styleClass="viewport-host" HBox.hgrow="ALWAYS">
-                                    <children>
-                                        <VBox styleClass="viewport-placeholder">
-                                            <children>
-                                                <Label styleClass="card-title" text="Simulation placeholder" />
-                                                <Label styleClass="placeholder-note" text="Intersection rendering arrives in M5.2." />
-                                            </children>
-                                        </VBox>
-                                    </children>
-                                </StackPane>
+                                <StackPane fx:id="viewportHost" styleClass="viewport-host" HBox.hgrow="ALWAYS" />
                                 <fx:include fx:id="statusSidebar" source="status-sidebar.fxml" />
                             </children>
                         </HBox>

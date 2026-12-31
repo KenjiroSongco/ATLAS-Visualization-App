@@ -53,7 +53,10 @@ public final class ViewportPane extends Region {
         GraphicsContext graphics = canvas.getGraphicsContext2D();
         graphics.clearRect(0, 0, camera.width(), camera.height());
         graphics.save();
-        painter.paint(graphics, camera);
-        graphics.restore();
+        try {
+            painter.paint(graphics, camera);
+        } finally {
+            graphics.restore();
+        }
     }
 }

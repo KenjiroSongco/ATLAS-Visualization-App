@@ -1,6 +1,8 @@
 package atlas.ui;
 
+import atlas.road.StandardUrban;
 import atlas.ui.WindowPolicy.Density;
+import atlas.ui.viewport.RoadPainter;
 import atlas.ui.viewport.ViewportPane;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
@@ -56,7 +58,8 @@ public class DashboardController {
     @FXML private StatusSidebarController statusSidebarController;
 
     @FXML private void initialize() {
-        viewportHost.getChildren().add(0, viewport); // behind the placeholder
+        viewport.setPainter(new RoadPainter(StandardUrban.GEOMETRY));
+        viewportHost.getChildren().add(viewport);
 
         connect(controlsToggle, panels.controlsOpenProperty(), "Controls");
         connect(analyticsToggle, panels.analyticsOpenProperty(), "Analytics");

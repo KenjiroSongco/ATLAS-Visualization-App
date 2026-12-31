@@ -175,13 +175,6 @@
     -fx-min-width: 320px;
     -fx-min-height: 180px;
 }
-.viewport-placeholder {
-    -fx-alignment: center;
-    -fx-spacing: 8px;
-}
-.placeholder-note {
-    -fx-font-size: 15px;
-}
 
 /* Status sidebar */
 .status-sidebar {

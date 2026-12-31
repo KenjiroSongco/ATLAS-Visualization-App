@@ -11,12 +11,10 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import javafx.application.Platform;
 import javafx.geometry.Bounds;
-import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.SnapshotParameters;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
-import javafx.scene.control.Labeled;
 import javafx.scene.image.Image;
 import javafx.scene.image.WritableImage;
 import javafx.scene.layout.StackPane;
@@ -27,7 +25,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
-/** The canvas behind the viewport placeholder: where it is, what it shows and when it is redrawn. */
+/** The viewport's canvas: where it is, how positions map onto it and when it is redrawn. */
 @EnabledIfSystemProperty(named = "atlas.ui.tests", matches = "true",
         disabledReason = "graphical test; enable with -Datlas.ui.tests=true")
 class ViewportUiTest {
@@ -103,11 +101,15 @@ class ViewportUiTest {
     }
 
     /** Only the pane itself, on a transparent background, at a number of device pixels per pixel. */
-    private static WritableImage picture(Scene scene, double density) {
+    private static WritableImage picture(ViewportPane pane, double density) {
         var parameters = new SnapshotParameters();
         parameters.setFill(Color.TRANSPARENT);
         parameters.setTransform(Transform.scale(density, density));
-        return viewport(scene).snapshot(parameters, null);
+        return pane.snapshot(parameters, null);
+    }
+
+    private static WritableImage picture(Scene scene, double density) {
+        return picture(viewport(scene), density);
     }
 
     /** The canvas covers the host, and the last redraw used a camera fitted to it. */
@@ -151,16 +153,12 @@ class ViewportUiTest {
                 Math.min(host.getWidth(), host.getHeight()) / 60, what);
     }
 
-    @Test void theCanvasIsBehindTheUnchangedPlaceholderAndTakesNoInput() throws Exception {
+    @Test void theDrawingIsAllThereIsInTheHostAndTakesNoInput() throws Exception {
         run(() -> {
             Scene scene = scene(1440, 900);
             var host = (StackPane) node(scene, "viewportHost");
-            assertEquals(2, host.getChildren().size());
-            assertSame(viewport(scene), host.getChildren().get(0));
-            Node placeholder = host.getChildren().get(1);
-            assertTrue(placeholder.getStyleClass().contains("viewport-placeholder"));
-            assertEquals(host.getLayoutBounds(), placeholder.getLayoutBounds());
-            assertEquals("Simulation placeholder", ((Labeled) placeholder.lookup(".card-title")).getText());
+            assertEquals(List.of(viewport(scene)), host.getChildren());
+            assertEquals(host.getLayoutBounds(), viewport(scene).getLayoutBounds());
 
             assertTrue(viewport(scene).isMouseTransparent());
             assertFalse(viewport(scene).isFocusTraversable());
@@ -170,8 +168,12 @@ class ViewportUiTest {
 
     @Test void nothingIsDrawnWithoutAPainter() throws Exception {
         run(() -> {
-            Scene scene = scene(1440, 900);
-            var image = picture(scene, 1);
+            var pane = new ViewportPane();
+            // As in the app, not the root itself: JavaFX's stylesheet gives a scene's root a background.
+            layout(new Scene(new StackPane(pane), 400, 300));
+            var image = picture(pane, 1);
+            assertEquals(400, image.getWidth());
+            assertEquals(300, image.getHeight());
             for (double x = 0.5; x < image.getWidth(); x += 47)
                 for (double y = 0.5; y < image.getHeight(); y += 47)
                     assertEquals(0, color(image, x, y).getOpacity(), x + ", " + y);
@@ -198,7 +200,6 @@ class ViewportUiTest {
         run(() -> {
             for (double[] size : new double[][] {{1440, 900}, {1536, 793}}) {
                 Scene scene = scene(size[0], size[1]);
-                ((StackPane) node(scene, "viewportHost")).getChildren().get(1).setVisible(false);
                 var painter = paintWith(scene, new MarkPainter());
                 for (int state = 0; state < 4; state++) {
                     showState(scene, state);
@@ -213,7 +214,6 @@ class ViewportUiTest {
     @Test void theDrawingFollowsBothPanelsWhileTheyMove() throws Exception {
         run(() -> {
             Scene scene = scene(1440, 900);
-            ((StackPane) node(scene, "viewportHost")).getChildren().get(1).setVisible(false);
             var painter = paintWith(scene, new MarkPainter());
             fire(scene, "controlsToggle");
             fire(scene, "analyticsToggle");
@@ -395,6 +395,22 @@ class ViewportUiTest {
             assertEquals(once, color(picture(scene, 1), 300, 200), "same size");
             assertTrue(starts.size() >= 6, "redraws: " + starts.size());
             for (String start : starts) assertEquals("true 1.0", start);
+        });
+    }
+
+    @Test void aPainterThatFailsLeavesTheGraphicsStateAsItWas() throws Exception {
+        run(() -> {
+            var pane = new ViewportPane();
+            pane.setPainter((graphics, camera) -> {
+                graphics.translate(40, 40);
+                graphics.setGlobalAlpha(0.5);
+                throw new IllegalStateException("broken painter");
+            });
+            pane.resize(400, 300);
+            assertThrows(IllegalStateException.class, pane::layout);
+            GraphicsContext graphics = canvas(pane).getGraphicsContext2D();
+            assertTrue(graphics.getTransform().isIdentity());
+            assertEquals(1, graphics.getGlobalAlpha());
         });
     }
 
