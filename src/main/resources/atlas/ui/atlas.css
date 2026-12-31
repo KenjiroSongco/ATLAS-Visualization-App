@@ -175,6 +175,13 @@
     -fx-min-width: 320px;
     -fx-min-height: 180px;
 }
+/* Same ring as the buttons. */
+.root:keyboard .viewport-host:focused {
+    -fx-border-color: -atlas-focus;
+    -fx-border-width: 2px;
+    -fx-border-insets: -4px;
+    -fx-border-radius: 18px;
+}
 
 /* Status sidebar */
 .status-sidebar {

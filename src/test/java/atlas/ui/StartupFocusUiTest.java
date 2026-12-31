@@ -114,8 +114,8 @@ class StartupFocusUiTest {
 
     @Test void shiftTabFirstGoesToTheLastControl() throws Exception {
         press(KeyCode.TAB, true, false);
-        assertEquals("analyticsToggle", focused());
-        assertTrue(ringOn("analyticsToggle"));
+        assertEquals("viewportHost", focused());
+        assertTrue(ringOn("viewportHost"));
     }
 
     @Test void spaceBeforeNavigatingActivatesNothing() throws Exception {

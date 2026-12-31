@@ -8,7 +8,8 @@ import javafx.scene.shape.Rectangle;
 
 /**
  * A canvas that fills whatever space it is given, with rounded corners. It is redrawn during layout,
- * so several changes before a frame cost one redraw, and nothing runs while the size stays the same.
+ * so several changes before a frame cost one redraw, and nothing runs while the size and the view stay
+ * the same.
  */
 public final class ViewportPane extends Region {
     /** Twice the 14px corner radius of .viewport-host in atlas.css. */
@@ -17,6 +18,9 @@ public final class ViewportPane extends Region {
     private final Canvas canvas = new Canvas();
     private ViewportPainter painter = (graphics, camera) -> {};
     private boolean painterChanged;
+    private View view = View.FIT;
+    /** The view at the last layout, to tell whether the drawing is out of date. */
+    private View laidOutView = view;
 
     public ViewportPane() {
         // Unmanaged, so the canvas's current size never counts as space this pane asks for.
@@ -39,14 +43,27 @@ public final class ViewportPane extends Region {
         requestLayout();
     }
 
+    public View view() {
+        return view;
+    }
+
+    /** Changes what part of the world is shown, starting with the next layout. Resizing keeps it. */
+    public void setView(View view) {
+        if (view.equals(this.view)) return;
+        this.view = view;
+        requestLayout();
+    }
+
     @Override protected void layoutChildren() {
         double width = getWidth();
         double height = getHeight();
-        if (!painterChanged && width == canvas.getWidth() && height == canvas.getHeight()) return;
+        if (!painterChanged && view.equals(laidOutView)
+                && width == canvas.getWidth() && height == canvas.getHeight()) return;
         painterChanged = false;
+        laidOutView = view;
         canvas.setWidth(width);
         canvas.setHeight(height);
-        if (width > 0 && height > 0) redraw(Camera.fit(width, height));
+        if (width > 0 && height > 0) redraw(view.camera(width, height));
     }
 
     private void redraw(Camera camera) {

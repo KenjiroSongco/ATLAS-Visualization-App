@@ -4,6 +4,7 @@ import atlas.road.StandardUrban;
 import atlas.ui.WindowPolicy.Density;
 import atlas.ui.viewport.RoadPainter;
 import atlas.ui.viewport.SceneryPainter;
+import atlas.ui.viewport.ViewportNavigation;
 import atlas.ui.viewport.ViewportPane;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
@@ -62,6 +63,7 @@ public class DashboardController {
         viewport.setPainter(SceneryPainter.over(
                 new RoadPainter(StandardUrban.GEOMETRY), StandardUrban.GEOMETRY));
         viewportHost.getChildren().add(viewport);
+        ViewportNavigation.install(viewportHost, viewport);
 
         connect(controlsToggle, panels.controlsOpenProperty(), "Controls");
         connect(analyticsToggle, panels.analyticsOpenProperty(), "Analytics");

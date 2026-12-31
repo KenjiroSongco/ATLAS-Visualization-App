@@ -114,13 +114,19 @@ class InteractionUiTest {
             press(KeyCode.TAB);
             assertEquals("analyticsToggle", focused());
             press(KeyCode.TAB);
-            assertEquals("controlsToggle", focused(), "closed panel and disabled buttons are skipped");
+            assertEquals("viewportHost", focused(), "the closed panel is skipped");
+            press(KeyCode.TAB);
+            assertEquals("controlsToggle", focused(), "disabled buttons are skipped");
             click("controlsToggle");
             focus("analyticsToggle");
             press(KeyCode.TAB);
             assertEquals("hideButton", focused());
             press(KeyCode.TAB);
+            assertEquals("viewportHost", focused());
+            press(KeyCode.TAB);
             assertEquals("controlsToggle", focused());
+            press(KeyCode.TAB, true, false);
+            assertEquals("viewportHost", focused());
             press(KeyCode.TAB, true, false);
             assertEquals("hideButton", focused());
             press(KeyCode.TAB, true, false);
@@ -189,7 +195,7 @@ class InteractionUiTest {
             focus("analyticsToggle");
             Event.fireEvent(scene.getFocusOwner(), new KeyEvent(
                     KeyEvent.KEY_PRESSED, "", "", KeyCode.TAB, false, false, false, false));
-            assertEquals("controlsToggle", focused());
+            assertEquals("viewportHost", focused());
         });
     }
 
