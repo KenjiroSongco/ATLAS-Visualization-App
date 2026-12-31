@@ -1,6 +1,7 @@
 package atlas.ui;
 
 import atlas.ui.WindowPolicy.Density;
+import atlas.ui.viewport.ViewportPane;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
 import javafx.beans.binding.DoubleBinding;
@@ -21,6 +22,7 @@ import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 
 /** Connects the panel buttons to PanelState and fits the layout to the state and window size. */
 public class DashboardController {
@@ -40,11 +42,13 @@ public class DashboardController {
     private final PanelTransition analyticsTransition =
             new PanelTransition(panels.analyticsOpenProperty());
     private final ObjectProperty<Density> density = new SimpleObjectProperty<>(Density.REGULAR);
+    private final ViewportPane viewport = new ViewportPane();
 
     @FXML private Region dashboard;
     @FXML private ToggleButton controlsToggle;
     @FXML private ToggleButton analyticsToggle;
     @FXML private Region mainColumn;
+    @FXML private StackPane viewportHost;
     @FXML private ScrollPane controlPanel;
     @FXML private ControlPanelController controlPanelController;
     @FXML private ScrollPane analyticsStudio;
@@ -52,6 +56,8 @@ public class DashboardController {
     @FXML private StatusSidebarController statusSidebarController;
 
     @FXML private void initialize() {
+        viewportHost.getChildren().add(0, viewport); // behind the placeholder
+
         connect(controlsToggle, panels.controlsOpenProperty(), "Controls");
         connect(analyticsToggle, panels.analyticsOpenProperty(), "Analytics");
 
@@ -97,6 +103,10 @@ public class DashboardController {
 
     PanelState panels() {
         return panels;
+    }
+
+    ViewportPane viewport() {
+        return viewport;
     }
 
     PanelTransition controlsTransition() {
