@@ -36,7 +36,7 @@ final class ApproachTraffic {
     static final double STOP_HEADWAY = 0.5;
     static final double STANDING_GAP = 2;
     /** Between the stop line and a waiting car. The painted line takes the first 0.5 m of it. */
-    private static final double STOP_MARGIN = 1;
+    static final double STOP_MARGIN = 1;
     /** A car that may go no faster than this stops, instead of creeping up ever more slowly. */
     private static final double CREEP = 0.1;
     /** A standing car waits until it may go this fast, so a queue does not shuffle to close small gaps. */

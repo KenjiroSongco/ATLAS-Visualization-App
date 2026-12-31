@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import javafx.fxml.FXML;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.junit.jupiter.api.Test;
@@ -19,8 +20,11 @@ import org.w3c.dom.Element;
 
 /** Checks that the FXML, CSS and font files fit together. JavaFX is never started. */
 class UiResourcesTest {
-    private static final List<String> VIEWS = List.of("dashboard.fxml", "control-panel.fxml",
+    private static final List<String> INCLUDED = List.of("control-panel.fxml",
             "analytics-studio.fxml", "status-sidebar.fxml", "playback-bar.fxml");
+    /** RoadWorkspace loads the last two when the road editor is first opened. */
+    private static final List<String> VIEWS = Stream.of(List.of("dashboard.fxml"), INCLUDED,
+            List.of("road-editor.fxml", "road-summary.fxml")).flatMap(List::stream).toList();
     private static final String FX = "http://javafx.com/fxml/1";
 
     private static byte[] bytes(String name) throws IOException {
@@ -83,7 +87,7 @@ class UiResourcesTest {
                     stylesheets++;
                 }
             }
-        assertEquals(Set.copyOf(VIEWS.subList(1, VIEWS.size())), included);
+        assertEquals(Set.copyOf(INCLUDED), included);
         assertEquals(1, stylesheets);
     }
 
@@ -106,7 +110,7 @@ class UiResourcesTest {
                 if (field.isAnnotationPresent(FXML.class))
                     assertTrue(ids.contains(field.getName()), view + " has no " + field.getName());
         }
-        assertEquals(4, controllers);
+        assertEquals(6, controllers);
     }
 
     @Test void everyActionHandlerExistsOnItsController() throws Exception {
@@ -123,7 +127,7 @@ class UiResourcesTest {
                         view + " " + handler);
             }
         }
-        assertEquals(6, handlers, "Hide and the five playback buttons");
+        assertEquals(13, handlers, "Hide, the five playback buttons and seven for the road");
     }
 
     @Test void theViewportHostIsReadyForTheRenderer() throws Exception {

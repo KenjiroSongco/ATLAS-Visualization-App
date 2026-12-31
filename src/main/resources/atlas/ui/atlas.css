@@ -32,6 +32,8 @@
     -atlas-focus: #1f5fbf;
     /* Not in Figma: scroll bars. 3:1 against both the canvas and white */
     -atlas-scroll-thumb: #8a8a8a;
+    /* Not in Figma: what has to be corrected. 7:1 against white */
+    -atlas-problem: #a32a1f;
 
     -fx-font-family: "Inter";
     -fx-font-size: 15px;
@@ -158,6 +160,13 @@
 .road-layouts {
     -fx-pref-width: 154px;
 }
+.road-editor-toggle {
+    -fx-pref-width: 132px;
+}
+/* Narrower than any supported window. The subtitle is hidden there. */
+.root:narrow .brand {
+    -fx-pref-width: -1;
+}
 .scenario-status {
     -fx-font-size: 16px;
     -fx-padding: 0 16px 3px 0;
@@ -278,6 +287,14 @@
 }
 .table-row.first-row {
     -fx-border-color: transparent;
+}
+/* Not in Figma: five or six phases in the space of four, at every density. */
+.allocation-card.many-phases {
+    -fx-spacing: 10px;
+}
+.allocation-card.many-phases .table-row {
+    -fx-min-height: 20px;
+    -fx-pref-height: 26px;
 }
 
 .scoring-card {
@@ -672,7 +689,7 @@
 }
 .compact .brand {
     -fx-spacing: 16px;
-    -fx-pref-width: 270px;
+    -fx-pref-width: 244px;
 }
 .compact .brand-name {
     -fx-font-size: 24px;
@@ -681,14 +698,17 @@
     -fx-font-size: 16px;
 }
 .compact .road-layouts {
-    -fx-pref-width: 124px;
+    -fx-pref-width: 116px;
+}
+.compact .road-editor-toggle {
+    -fx-pref-width: 100px;
 }
 .compact .scenario-status {
     -fx-font-size: 14px;
     -fx-padding: 0 8px 2px 0;
 }
 .compact .panel-toggle {
-    -fx-pref-width: 132px;
+    -fx-pref-width: 124px;
 }
 
 .compact .workspace {
@@ -967,15 +987,6 @@
     -fx-min-height: 48px;
     -fx-pref-height: 48px;
 }
-.constrained .brand {
-    -fx-pref-width: 244px;
-}
-.constrained .road-layouts {
-    -fx-pref-width: 116px;
-}
-.constrained .panel-toggle {
-    -fx-pref-width: 124px;
-}
 .constrained .workspace {
     -fx-padding: 8px 12px 8px 12px;
 }
@@ -1046,4 +1057,239 @@
 .constrained .measurement-row {
     -fx-min-height: 19px;
     -fx-pref-height: 20px;
+}
+
+/*
+ * Road editor and road summary, which follow the layout of frame 10:1328. All densities are here
+ * together. The padding of the drawer is the gap to the viewport.
+ */
+.road-drawer {
+    -fx-padding: 0 20px 0 0;
+}
+.road-editor {
+    -fx-background-color: -atlas-surface;
+    -fx-background-radius: 12px;
+    -fx-padding: 12px 6px 14px 14px;
+    -fx-min-width: 372px;
+    -fx-pref-width: 372px;
+    -fx-max-width: 372px;
+    /* The colors of JavaFX's own check boxes and lists */
+    -fx-accent: -atlas-ink;
+    -fx-focus-color: -atlas-focus;
+    -fx-faint-focus-color: transparent;
+}
+.road-editor > .panel-header {
+    -fx-padding: 0 8px 0 6px;
+}
+.road-editor-scroll, .road-summary-scroll {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+    -fx-min-height: 0;
+}
+.road-editor-scroll > .viewport, .road-summary-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+/* Leaves room for the focus rings, which the scroll area would cut off. */
+.road-editor-content {
+    -fx-spacing: 22px;
+    -fx-padding: 8px 8px 8px 6px;
+}
+.editor-section, .lane-list {
+    -fx-spacing: 10px;
+}
+.choice-list {
+    -fx-spacing: 6px;
+}
+.choice-row, .dimension-row {
+    -fx-spacing: 8px;
+    -fx-alignment: center-left;
+}
+/* Lines up with the content of the scroll areas below. */
+.editor-tabs {
+    -fx-padding: 8px 8px 4px 6px;
+}
+.vehicle-row {
+    -fx-spacing: 2px;
+}
+.vehicle-list {
+    -fx-spacing: 4px;
+}
+.share-total:invalid {
+    -fx-text-fill: -atlas-problem;
+}
+.toggle-button.choice {
+    -fx-padding: 0 8px 2px 8px;
+    -fx-alignment: center;
+}
+.choice-list > .toggle-button.choice {
+    -fx-padding: 0 12px 2px 12px;
+    -fx-alignment: center-left;
+}
+.editor-heading {
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-weight: bold;
+    -fx-font-size: 17px;
+}
+.editor-note {
+    -fx-font-size: 14px;
+    -fx-text-fill: -atlas-muted;
+}
+.lane-heading {
+    -fx-font-family: "Inter Medium";
+}
+.lane-row {
+    -fx-spacing: 6px;
+    -fx-padding: 10px 0 0 0;
+    -fx-border-color: -atlas-row-rule transparent transparent transparent;
+    -fx-border-width: 1px 0 0 0;
+}
+.choice-grid {
+    -fx-hgap: 8px;
+    -fx-vgap: 6px;
+}
+.problem {
+    -fx-font-size: 14px;
+    -fx-text-fill: -atlas-problem;
+}
+.dimension-field {
+    -fx-background-color: -atlas-input;
+    -fx-background-insets: 0;
+    -fx-background-radius: 6px;
+    -fx-padding: 0 8px 0 8px;
+    -fx-alignment: center;
+    -fx-pref-width: 90px;
+    -fx-pref-height: 36px;
+}
+.number-box {
+    -fx-background-color: -atlas-input;
+    -fx-background-insets: 0;
+    -fx-background-radius: 6px;
+    -fx-pref-height: 34px;
+}
+/* Only the chosen number. The entries of the opened list keep JavaFX's colors for selection. */
+.number-box > .list-cell {
+    -fx-text-fill: -atlas-ink;
+    -fx-padding: 2px 2px 2px 8px;
+}
+.number-box > .arrow-button {
+    -fx-background-color: transparent;
+    -fx-padding: 0 8px 0 2px;
+}
+/* Drawn outside the control, like the ring below, so nothing moves. */
+.dimension-field:invalid, .number-box:invalid {
+    -fx-border-color: -atlas-problem;
+    -fx-border-width: 2px;
+    -fx-border-insets: -2px;
+    -fx-border-radius: 8px;
+}
+/* Same ring as the buttons. */
+.root:keyboard .dimension-field:focused, .root:keyboard .number-box:focused,
+.root:keyboard .road-editor .check-box:focused {
+    -fx-border-color: -atlas-focus;
+    -fx-border-width: 2px;
+    -fx-border-insets: -4px;
+    -fx-border-radius: 10px;
+}
+.road-editor-footer {
+    -fx-spacing: 10px;
+    -fx-padding: 12px 8px 0 6px;
+}
+.editor-status {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 14px;
+}
+.footer-button {
+    -fx-pref-width: 140px;
+}
+
+.road-summary {
+    -fx-spacing: 16px;
+    -fx-min-width: 320px;
+    -fx-pref-width: 320px;
+    -fx-max-width: 320px;
+}
+.road-card {
+    -fx-padding: 18px 20px 18px 20px;
+    -fx-spacing: 10px;
+}
+.problem-list, .phase-list {
+    -fx-spacing: 10px;
+}
+.phase-entry {
+    -fx-spacing: 2px;
+}
+.arm-table {
+    -fx-vgap: 4px;
+}
+.return-button {
+    -fx-background-color: -atlas-surface;
+}
+
+.compact .road-drawer {
+    -fx-padding: 0 12px 0 0;
+}
+.compact .road-editor {
+    -fx-padding: 10px 4px 12px 10px;
+    -fx-min-width: 344px;
+    -fx-pref-width: 344px;
+    -fx-max-width: 344px;
+    -fx-font-size: 14px;
+}
+.compact .road-editor-content {
+    -fx-spacing: 16px;
+}
+.compact .editor-section, .compact .lane-list {
+    -fx-spacing: 8px;
+}
+.compact .editor-heading {
+    -fx-font-size: 15px;
+}
+.compact .editor-note, .compact .problem, .compact .editor-status, .compact .road-editor .check-box {
+    -fx-font-size: 13px;
+}
+.compact .dimension-field, .compact .number-box {
+    -fx-pref-height: 30px;
+}
+.compact .road-summary {
+    -fx-spacing: 10px;
+    -fx-min-width: 272px;
+    -fx-pref-width: 272px;
+    -fx-max-width: 272px;
+}
+.compact .road-card {
+    -fx-padding: 10px 14px 10px 14px;
+    -fx-spacing: 6px;
+}
+.compact .problem-list, .compact .phase-list {
+    -fx-spacing: 6px;
+}
+
+.constrained .road-drawer {
+    -fx-padding: 0 8px 0 0;
+}
+.constrained .road-editor {
+    -fx-padding: 6px 4px 8px 8px;
+    -fx-min-width: 320px;
+    -fx-pref-width: 320px;
+    -fx-max-width: 320px;
+}
+.constrained .editor-tabs {
+    -fx-padding: 4px 8px 4px 6px;
+}
+.constrained .number-box > .list-cell {
+    -fx-padding: 2px 0 2px 6px;
+}
+.constrained .number-box > .arrow-button {
+    -fx-padding: 0 4px 0 0;
+}
+.constrained .road-editor-footer {
+    -fx-spacing: 6px;
+    -fx-padding: 6px 8px 0 6px;
+}
+.constrained .road-summary {
+    -fx-spacing: 8px;
+    -fx-min-width: 240px;
+    -fx-pref-width: 240px;
+    -fx-max-width: 240px;
 }

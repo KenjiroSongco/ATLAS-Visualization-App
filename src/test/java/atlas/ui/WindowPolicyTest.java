@@ -33,6 +33,14 @@ class WindowPolicyTest {
         assertEquals(expected, WindowPolicy.density(width, height));
     }
 
+    /** Every supported window keeps it, as the smallest scene is 1008 wide. */
+    @Test void onlyUnsupportedWidthsLeaveOutTheSubtitle() {
+        assertTrue(WindowPolicy.fitsSubtitle(1008));
+        assertTrue(WindowPolicy.fitsSubtitle(1000));
+        assertFalse(WindowPolicy.fitsSubtitle(999.5));
+        assertFalse(WindowPolicy.fitsSubtitle(853));
+    }
+
     /** Constrained only adjusts compact, so it carries both classes. */
     @Test void eachDensityNamesItsStyleClasses() {
         assertEquals(List.of(), Density.REGULAR.styleClasses());

@@ -4,7 +4,9 @@ import atlas.road.Approach;
 import atlas.road.IntersectionGeometry;
 import atlas.road.Lane;
 import atlas.road.Lane.Flow;
+import atlas.road.LaneUse;
 import atlas.road.Point;
+import atlas.road.RoadGeometry;
 import atlas.road.Turn;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,8 +18,8 @@ import javafx.scene.paint.Color;
 final class LaneArrowPainter implements ViewportPainter {
     private static final Color MARKING = Color.web("#f4f4f1");
 
-    /** Distances from the centre to the tails. The far ones show beside a short queue. */
-    private static final double[] TAILS = {25, 44};
+    /** Distances from the stop line to the tails. The far ones show beside a short queue. */
+    private static final double[] TAILS = {10, 29};
 
     // In metres, from the tail along the direction of travel (x) and to its right (y).
     private static final double STEM = 0.3;
@@ -37,17 +39,33 @@ final class LaneArrowPainter implements ViewportPainter {
         for (Approach approach : Approach.values())
             for (int index = 0; index < geometry.inboundLanes(); index++) {
                 int number = index;
-                Lane lane = geometry.lane(approach, Flow.INBOUND, index);
                 List<Turn> turns = Stream.of(Turn.values())
                         .filter(turn -> turn.allowedFrom(number, geometry.inboundLanes())).toList();
-                double degrees = Math.toDegrees(Math.atan2(lane.heading().y(), lane.heading().x()));
-                for (double tail : TAILS) arrows.add(new Arrow(lane.centreAt(tail), degrees, turns));
+                add(geometry.lane(approach, Flow.INBOUND, index), geometry.stopLineDistance(), turns);
             }
+    }
+
+    /** Shows the turns that the layout permits. A lane without any gets no arrow. */
+    LaneArrowPainter(RoadGeometry geometry) {
+        for (Approach approach : Approach.values()) {
+            List<LaneUse> lanes = geometry.layout().arm(approach).inbound();
+            for (int index = 0; index < lanes.size(); index++)
+                add(geometry.lane(approach, Flow.INBOUND, index), geometry.arm(approach).stopLineDistance(),
+                        List.copyOf(lanes.get(index).targets().keySet()));
+        }
+    }
+
+    private void add(Lane lane, double stopLine, List<Turn> turns) {
+        double degrees = Math.toDegrees(Math.atan2(lane.heading().y(), lane.heading().x()));
+        for (double tail : TAILS) arrows.add(new Arrow(lane.centreAt(stopLine + tail), degrees, turns));
     }
 
     /** Draws the arrows onto a road. Neither sees the other's changes to the graphics state. */
     static ViewportPainter over(ViewportPainter road, IntersectionGeometry geometry) {
-        var arrows = new LaneArrowPainter(geometry);
+        return over(road, new LaneArrowPainter(geometry));
+    }
+
+    static ViewportPainter over(ViewportPainter road, LaneArrowPainter arrows) {
         return (graphics, camera) -> {
             for (ViewportPainter painter : new ViewportPainter[] {road, arrows}) {
                 graphics.save();

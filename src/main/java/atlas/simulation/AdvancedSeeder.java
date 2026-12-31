@@ -65,7 +65,7 @@ final class AdvancedSeeder {
     }
 
     /** Decision O-03, applied to the cars that really wait. */
-    private static List<ScoredPhase> score(List<SignalGroup> groups, List<List<Queued>> lanes) {
+    static List<ScoredPhase> score(List<SignalGroup> groups, List<List<Queued>> lanes) {
         return groups.stream().map(group ->
                 new ScoredPhase(group.label(), QueueScore.of(group, lanes))).toList();
     }

@@ -19,7 +19,8 @@ The CLI calculates timing plans. The desktop app opens on a navigable Standard U
 | Single-cycle signal playback | Implemented (M5.3) |
 | Seeded straight-through passenger traffic | Demonstration (M5.4) |
 | Shared lanes, protected turns, lane changes and extended clearance | Demonstration (M5.5) |
-| Scenario editing, road layouts and live analytics in the desktop app | Not implemented |
+| Road, signal, vehicle and demand editors with seeded playback | Implemented (M5.6) |
+| Adaptive cycles and live analytics | Not implemented |
 | JSON scenario files | Deferred to M6 |
 
 ## Build and run
@@ -78,6 +79,20 @@ The four groups run in order, north/south straight and right, north/south left, 
 
 - **Grouped demand (O-03).** Each group's score counts distinct eligible cars in the initial queues. Counting stops at the first blocked or incompatible car in each lane. These are queue-only scores. The experimental D03 defaults do not determine this plan.
 - **Clearance (O-07).** The plan budgets 120 seconds including three seconds of yellow and two of all-red per phase. A slow car demonstrates what happens when the junction is still occupied. The timeline waits on all-red until the last committed car's rear clears. The elapsed time and cycle duration include the extra wait. Later greens keep their allocation.
+
+### Build and run a scenario
+
+Open **Road layouts** on the top bar. Opening the editor pauses traffic. The centre shows a live preview with dashed paths for the selected arm. The right column lists problems to resolve before applying changes.
+
+1. On **Road**, start with Residential, Standard urban, Dedicated turns, Major intersection or Asymmetric. The asymmetric preset has three lanes each way north–south and one each way east–west. Select an arm to edit its inbound and outbound lanes. Lane 1 is nearest the centre line. Choose which turns each lane permits and the outbound lane for each turn.
+2. Pick a phase scheme. For custom timing groups, assign every allowed movement to one of 2–6 phases. The editor checks coverage, conflicting movements and whether the cycle can fit the phases.
+3. On **Vehicles**, choose a preset or enter whole percentages totalling 100. Try **Major intersection** with **All types with buses**. On tighter roads, follow the advice about lane width and corner radius.
+4. On **Demand**, set the starting queue, arrival rates and turn percentages for each arm. Rates change linearly between the two hourly values. The surge adds a percentage during the chosen time window. Keep the same settings and seed to reproduce the traffic.
+5. Select **Apply changes**, then **Run applied road**. **Restart** returns to the beginning. Running the same paused scenario resumes it. Applying a changed configuration starts a new run when you select **Run applied road**.
+
+**Undo changes** restores the last applied configuration. Closing the editor keeps the draft for this session. The road editor shares space with Controls and Analytics. Their measurement fields remain inactive.
+
+Each vehicle starts in a lane that permits its route. Vehicles waiting outside a full approach enter as space becomes available. The initial eligible queues determine one timing plan, following the same grouping and clearance rules as the advanced demo. Lane changes are demonstrated in **Advanced demo**.
 
 ### Keyboard
 
@@ -172,7 +187,7 @@ state.isGreen(0);          // false: no phase is green during clearance
 - A hand-built plan whose intervals leave gaps, overlap or run backwards throws `IllegalStateException`.
 - Stored boundaries are compared exactly, with no rounding or tolerance. They are built by adding durations, so they can differ from decimal values in the last digits: take boundaries and the cycle length from the plan, not from `TimingConfig`.
 
-The query covers one cycle and never wraps. Repeating cycles, and deciding when to compute the next plan from new traffic data, belong to the future playback controller, which does not exist yet.
+The query covers one cycle and never wraps. Replaying a scenario repeats its initial plan. Automatic replanning from observations is deferred to M5.7.
 
 ## Decisions
 
@@ -189,7 +204,7 @@ The query covers one cycle and never wraps. Repeating cycles, and deciding when 
 | `atlas` | Scoring, allocation, cycle plan and cycle state | nothing else in the project |
 | `atlas.cli` | Console interface | `atlas` |
 | `atlas.road` | Intersection geometry in metres, with east and south positive | nothing else in the project |
-| `atlas.simulation` | T12 and advanced demos, grouped demand, signals, playback and car motion | `atlas`, `atlas.road` |
+| `atlas.simulation` | Demos, scenario validation, vehicle mixes, seeded demand, signals, playback and motion | `atlas`, `atlas.road` |
 | `atlas.ui` and `atlas.ui.viewport` | Dashboard, playback clock, camera, Canvas painters and navigation | `atlas`, `atlas.road`, `atlas.simulation` |
 | `atlas.baseline` | Historical formula, for comparison only | `atlas` |
 
@@ -246,7 +261,7 @@ The legacy test package preserves the M1 calculation and its test-only Phase. Th
 
 **Desktop app**
 
-- The desktop app offers two fixed demos. Use the CLI for custom timing calculations. Scenario editing remains disabled.
+- Scenario settings last for the current session. Vehicle dimensions, driver parameters and demand presets are illustrative. Use the CLI to enter measured speeds or explicit priority scores.
 - Launching the desktop app has been verified on Windows 11 with both Oracle JDK 24.0.2 and Eclipse Temurin JDK 21.0.13.1. Running it graphically on macOS or Linux is not yet verified, and the CI workflow does not open the window.
 - On JDK 24, JavaFX 21 prints warnings about native access and `sun.misc.Unsafe` at startup. They do not stop the app and are deliberately not hidden.
 - Content areas shorter than about 452 pixels are best effort: with Analytics Studio open, the viewport drops below its intended minimum height of 180. This mainly affects small screens at 150% scaling or more.

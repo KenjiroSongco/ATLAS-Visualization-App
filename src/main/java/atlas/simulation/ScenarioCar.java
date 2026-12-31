@@ -1,0 +1,76 @@
+package atlas.simulation;
+
+import atlas.road.Approach;
+import atlas.road.ConnectionPath;
+import atlas.road.ConnectionPath.Pose;
+import atlas.road.Movement;
+import atlas.simulation.DemandSchedule.Trip;
+
+/** The moving state of a vehicle of any type that follows one path from its inbound to its outbound lane. */
+final class ScenarioCar extends Car {
+    /** In metres per second squared, sideways in a turn. */
+    private static final double CORNERING = 2.5;
+    /** For slowing down early before a turn. */
+    private static final double EASY_BRAKING = 2;
+
+    final ConnectionPath path;
+    private final VehicleType type;
+
+    /** Its rear has left the junction, so it no longer holds anyone up there. */
+    boolean cleared;
+    /** The speed chosen for the current step, before anyone has moved. */
+    double chosenSpeed;
+
+    ScenarioCar(Trip trip, ConnectionPath path) {
+        super(trip.id(), trip.arrival(), trip.type().length(), trip.type().width(), trip.topSpeed(),
+                trip.acceleration(), trip.variant());
+        type = trip.type();
+        this.path = path;
+    }
+
+    Movement movement() {
+        return path.connection().movement();
+    }
+
+    Approach approach() {
+        return movement().approach();
+    }
+
+    int lane() {
+        return path.connection().lane();
+    }
+
+    /** Where the front stops if it has to wait. */
+    double stopAt() {
+        return path.stopLinePosition() - ApproachTraffic.STOP_MARGIN;
+    }
+
+    boolean pastStopLine() {
+        return front > path.stopLinePosition();
+    }
+
+    /** Distances from the intersection centre along the exit arm. */
+    double exitFront() {
+        return path.exitDistance(front);
+    }
+
+    double exitRear() {
+        return path.exitDistance(rear());
+    }
+
+    /** The highest speed for the bend, or from which it can still slow down for it. */
+    double turningLimit() {
+        if (Double.isInfinite(path.minRadius()) || front - length / 2 > path.bendEnd())
+            return Double.POSITIVE_INFINITY;
+        double before = Math.max(0, path.bendStart() - front);
+        return Math.sqrt(CORNERING * path.minRadius() + 2 * EASY_BRAKING * before);
+    }
+
+    /** @param part how far to go from the last step but one (0) to the last step (1) */
+    Vehicle vehicle(double part) {
+        double at = front - (1 - part) * (front - previousFront);
+        Pose pose = path.poseAt(at - length / 2, type.wheelbase());
+        return new Vehicle(id, type, approach(), at, speed, length, width, pose.centre(), pose.heading(),
+                braking, variant);
+    }
+}

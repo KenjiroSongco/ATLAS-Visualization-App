@@ -1,10 +1,10 @@
 package atlas.ui;
 
 import atlas.PhaseInterval;
-import atlas.simulation.AdvancedDemo;
 import atlas.simulation.DemoPlayback;
 import atlas.simulation.DemoPlayback.State;
 import atlas.simulation.T12Demo;
+import java.util.List;
 import java.util.Locale;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -15,7 +15,9 @@ import javafx.scene.layout.StackPane;
 public class PlaybackBarController {
     private final CycleTimeline timeline = new CycleTimeline();
     private TrafficDemo demo;
-    private boolean advanced;
+    private String mode;
+    /** What to call each phase in the note, or null to leave the note as it is. */
+    private List<String> phaseNames;
 
     @FXML private Label noteLabel;
     @FXML private Label timeLabel;
@@ -36,9 +38,15 @@ public class PlaybackBarController {
         this.demo = demo;
     }
 
-    /** Call whenever another demonstration is used. Before the first one only Play is available. */
-    void open(DemoPlayback playback, boolean advanced) {
-        this.advanced = advanced;
+    /**
+     * Call whenever something else is run. Before the first one only Play is available.
+     *
+     * @param mode what is run, such as "T12 demo"
+     * @param phaseNames what to call each phase in a note about the plan, or null for no such note
+     */
+    void open(DemoPlayback playback, String mode, List<String> phaseNames) {
+        this.mode = mode;
+        this.phaseNames = phaseNames;
         noteLabel.setText("Demo traffic is simulated, not measured.");
         timeline.setPlan(playback.plan());
         for (Button button : new Button[] {restartButton, stepButton, nextPhaseButton, speedButton})
@@ -55,14 +63,15 @@ public class PlaybackBarController {
         PhaseInterval phase = playback.signal().phase();
         int index = phase == null ? -1 : playback.plan().intervals().indexOf(phase);
         timeline.show(playback.planSeconds(), index);
-        if (advanced) noteLabel.setText(planNote(playback, index));
+        if (phaseNames != null)
+            noteLabel.setText(planNote(playback, index < 0 ? "Cycle complete" : phaseNames.get(index)));
         State state = playback.state();
         playButton.setText(switch (state) {
             case PAUSED -> "Play";
             case PLAYING -> "Pause";
             case COMPLETE -> "Play again";
         });
-        modeLabel.setText((advanced ? AdvancedDemo.NAME : T12Demo.NAME) + " demo  /  " + switch (state) {
+        modeLabel.setText(mode + "  /  " + switch (state) {
             case PAUSED -> "Paused";
             case PLAYING -> "Playing";
             case COMPLETE -> "Complete";
@@ -71,17 +80,21 @@ public class PlaybackBarController {
         speedButton.setAccessibleText("Playback speed, " + playback.speed() + "x");
     }
 
-    /** Who the phase is for, how far the plan is, and what has come on top of it. */
-    private static String planNote(DemoPlayback playback, int index) {
-        String served = index < 0 ? "Cycle complete" : AdvancedDemo.GROUPS.get(index).description();
-        return String.format(Locale.ROOT, "%s  /  Plan %s of %.2f s  /  Overrun %.2f s", served,
+    /** The phase, how far the plan is, what has come on top of it and who found no room on the road. */
+    private static String planNote(DemoPlayback playback, String phase) {
+        int outside = playback.waitingOutside();
+        return String.format(Locale.ROOT, "%s  /  Plan %s of %.2f s  /  Overrun %.2f s", phase,
                 time(Math.round(playback.planSeconds() * 1e9)), playback.plan().cycleSeconds(),
-                playback.overrunSeconds());
+                playback.overrunSeconds()) + (outside == 0 ? "" : "  /  " + outside + " waiting outside");
     }
 
     /** Seconds with two decimals. Rounded down, so that the end is not shown before it is reached. */
     static String time(long nanos) {
         return String.format(Locale.ROOT, "%d.%02d", nanos / 1_000_000_000, nanos / 10_000_000 % 100);
+    }
+
+    void focusPlay() {
+        playButton.requestFocus();
     }
 
     @FXML private void restart() {

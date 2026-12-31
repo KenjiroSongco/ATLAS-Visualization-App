@@ -16,11 +16,12 @@
                 <HBox styleClass="brand">
                     <children>
                         <Label minWidth="-Infinity" styleClass="brand-name" text="ATLAS" />
-                        <Region styleClass="brand-rule" />
-                        <Label styleClass="brand-subtitle" text="Signal simulator" />
+                        <Region fx:id="brandRule" styleClass="brand-rule" />
+                        <Label fx:id="brandSubtitle" styleClass="brand-subtitle" text="Signal simulator" />
                     </children>
                 </HBox>
                 <ToggleButton fx:id="roadLayouts" accessibleHelp="On: two lanes each way with turns and lane changes. Off: the basic traffic demo. Changing it goes back to the start." accessibleText="Advanced intersection demo" mnemonicParsing="false" styleClass="road-layouts" text="Advanced demo" />
+                <ToggleButton fx:id="roadEditorToggle" accessibleHelp="Edit the lanes and signal phases of a road with a live preview. The traffic demo pauses meanwhile." accessibleText="Road layouts" mnemonicParsing="false" styleClass="road-editor-toggle" text="Road layouts" />
                 <Region HBox.hgrow="ALWAYS" />
                 <Label fx:id="scenarioStatus" styleClass="scenario-status" text="No scenario loaded" />
                 <ToggleButton fx:id="controlsToggle" accessibleText="Control Panel" mnemonicParsing="false" styleClass="panel-toggle" text="+   Controls" />
@@ -34,7 +35,7 @@
                 <fx:include fx:id="controlPanel" source="control-panel.fxml" />
                 <VBox fx:id="mainColumn" minHeight="0.0" styleClass="main-column" HBox.hgrow="ALWAYS">
                     <children>
-                        <HBox minHeight="0.0" styleClass="stage-row" VBox.vgrow="ALWAYS">
+                        <HBox fx:id="stageRow" minHeight="0.0" styleClass="stage-row" VBox.vgrow="ALWAYS">
                             <children>
                                 <StackPane fx:id="viewportHost" accessibleHelp="Arrow keys pan when zoomed in. Plus and minus zoom. Zero resets the view. With the mouse, use the wheel to zoom, drag to pan and double-click to reset." accessibleRole="IMAGE_VIEW" accessibleText="Intersection view" focusTraversable="true" styleClass="viewport-host" HBox.hgrow="ALWAYS" />
                                 <fx:include fx:id="statusSidebar" source="status-sidebar.fxml" />
@@ -47,7 +48,7 @@
         </HBox>
     </center>
     <bottom>
-        <StackPane styleClass="playback-area">
+        <StackPane fx:id="playbackArea" styleClass="playback-area">
             <children>
                 <fx:include fx:id="playbackCard" source="playback-bar.fxml" />
             </children>

@@ -120,6 +120,8 @@ class InteractionUiTest {
             press(KeyCode.TAB);
             assertEquals("roadLayouts", focused(), "disabled buttons are skipped");
             press(KeyCode.TAB);
+            assertEquals("roadEditorToggle", focused());
+            press(KeyCode.TAB);
             assertEquals("controlsToggle", focused());
             click("controlsToggle");
             focus("analyticsToggle");

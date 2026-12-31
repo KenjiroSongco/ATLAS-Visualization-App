@@ -5,10 +5,10 @@ import atlas.road.IntersectionGeometry;
 import atlas.road.IntersectionGeometry.Corner;
 import atlas.road.IntersectionGeometry.Rect;
 import atlas.road.Point;
+import atlas.road.RoadGeometry;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
-import java.util.stream.Stream;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.paint.Color;
 
@@ -126,15 +126,27 @@ public final class SceneryPainter implements ViewportPainter {
     private final List<Signal> signals;
 
     public SceneryPainter(IntersectionGeometry geometry) {
-        Approach[] approaches = Approach.values();
-        blocks = IntStream.range(0, approaches.length)
-                .mapToObj(i -> Block.at(geometry.corner(approaches[i]), i)).toList();
-        signals = Stream.of(approaches).map(approach -> signal(geometry, approach)).toList();
+        this(ArmShape.of(geometry));
+    }
+
+    /** The surroundings of a road whose arms may all be different. */
+    public SceneryPainter(RoadGeometry geometry) {
+        this(ArmShape.of(geometry));
+    }
+
+    private SceneryPainter(List<ArmShape> shapes) {
+        blocks = IntStream.range(0, shapes.size())
+                .mapToObj(i -> Block.at(shapes.get(i).corner(), i)).toList();
+        signals = shapes.stream().map(shape -> signal(shape.approach(), shape.stopLineDistance(),
+                shape.inboundWidth() + HOUSING_FROM_CURB)).toList();
     }
 
     /** Draws the scenery over a background. Neither sees the other's changes to the graphics state. */
     public static ViewportPainter over(ViewportPainter background, IntersectionGeometry geometry) {
-        var scenery = new SceneryPainter(geometry);
+        return over(background, new SceneryPainter(geometry));
+    }
+
+    static ViewportPainter over(ViewportPainter background, SceneryPainter scenery) {
         return (graphics, camera) -> {
             paintIsolated(background, graphics, camera);
             paintIsolated(scenery, graphics, camera);
@@ -152,17 +164,31 @@ public final class SceneryPainter implements ViewportPainter {
 
     /** The signal beside an approach's stop line, on the sidewalk to the right of arriving traffic. */
     static Signal signal(IntersectionGeometry geometry, Approach approach) {
-        return signal(geometry, approach, geometry.inboundWidth() + HOUSING_FROM_CURB);
+        return signal(approach, geometry.stopLineDistance(), geometry.inboundWidth() + HOUSING_FROM_CURB);
     }
 
     /** A second signal of the same shape right behind the first, for turns that have their own phase. */
     static Signal turnSignal(IntersectionGeometry geometry, Approach approach) {
-        return signal(geometry, approach,
+        return signal(approach, geometry.stopLineDistance(),
                 geometry.inboundWidth() + HOUSING_FROM_CURB + HOUSING_WIDTH + SIGNAL_GAP);
     }
 
-    private static Signal signal(IntersectionGeometry geometry, Approach approach, double left) {
-        double near = geometry.stopLineDistance();
+    /**
+     * One of several signals side by side at the stop line of an arm.
+     *
+     * @param place 0 for the one beside the curb, which this painter draws, and more for those behind it
+     */
+    static Signal signal(RoadGeometry geometry, Approach approach, int place) {
+        RoadGeometry.Arm arm = geometry.arm(approach);
+        return signal(approach, arm.stopLineDistance(),
+                arm.inboundWidth() + HOUSING_FROM_CURB + place * (HOUSING_WIDTH + SIGNAL_GAP));
+    }
+
+    /**
+     * @param near distance from the centre to the near end of the housing
+     * @param left offset of its side that faces the road
+     */
+    private static Signal signal(Approach approach, double near, double left) {
         Rect housing = between(approach.pointAt(near, left),
                 approach.pointAt(near + HOUSING_LENGTH, left + HOUSING_WIDTH));
         double firstLens = near + (HOUSING_LENGTH - (LENSES - 1) * LENS_SPACING) / 2;

@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox fx:id="roadSummary" styleClass="road-summary" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="atlas.ui.RoadSummaryController">
+    <children>
+        <ScrollPane fx:id="roadSummaryScroll" accessibleText="Road summary" fitToWidth="true" hbarPolicy="NEVER" styleClass="scroll-area, road-summary-scroll" VBox.vgrow="ALWAYS">
+            <content>
+                <VBox styleClass="status-cards">
+                    <children>
+                        <VBox fx:id="roadCheckCard" styleClass="card, road-card">
+                            <children>
+                                <Label styleClass="card-caption" text="ROAD CHECK" />
+                                <Label fx:id="checkStatus" styleClass="card-title" />
+                                <Label fx:id="checkNote" styleClass="editor-note" wrapText="true" />
+                                <VBox fx:id="problemList" managed="false" styleClass="problem-list" visible="false" />
+                            </children>
+                        </VBox>
+                        <VBox fx:id="roadLanesCard" styleClass="card, road-card">
+                            <children>
+                                <Label fx:id="roadName" styleClass="card-title" />
+                                <GridPane fx:id="armTable" styleClass="arm-table">
+                                    <columnConstraints>
+                                        <ColumnConstraints hgrow="ALWAYS" />
+                                        <ColumnConstraints halignment="RIGHT" minWidth="64.0" />
+                                        <ColumnConstraints halignment="RIGHT" minWidth="76.0" />
+                                    </columnConstraints>
+                                    <children>
+                                        <Label styleClass="table-header" text="Arm" />
+                                        <Label styleClass="table-header" text="Inbound" GridPane.columnIndex="1" />
+                                        <Label styleClass="table-header" text="Outbound" GridPane.columnIndex="2" />
+                                    </children>
+                                </GridPane>
+                                <HBox>
+                                    <children>
+                                        <Label styleClass="field-name" text="Lane width" />
+                                        <Region HBox.hgrow="ALWAYS" />
+                                        <Label fx:id="laneWidthValue" styleClass="field-value" />
+                                    </children>
+                                </HBox>
+                                <HBox>
+                                    <children>
+                                        <Label styleClass="field-name" text="Corner radius" />
+                                        <Region HBox.hgrow="ALWAYS" />
+                                        <Label fx:id="cornerRadiusValue" styleClass="field-value" />
+                                    </children>
+                                </HBox>
+                            </children>
+                        </VBox>
+                        <VBox fx:id="roadPhasesCard" styleClass="card, road-card">
+                            <children>
+                                <Label styleClass="card-title" text="Signal phases" />
+                                <Label fx:id="schemeName" styleClass="editor-note" wrapText="true" />
+                                <VBox fx:id="phaseList" styleClass="phase-list" />
+                                <Label fx:id="timingNote" styleClass="editor-note" wrapText="true" />
+                            </children>
+                        </VBox>
+                        <VBox fx:id="roadVehiclesCard" styleClass="card, road-card">
+                            <children>
+                                <Label styleClass="card-title" text="Vehicles" />
+                                <Label fx:id="vehiclesName" styleClass="editor-note" wrapText="true" />
+                                <VBox fx:id="vehicleList" styleClass="vehicle-list" />
+                            </children>
+                        </VBox>
+                        <VBox fx:id="roadDemandCard" styleClass="card, road-card">
+                            <children>
+                                <Label styleClass="card-title" text="Demand" />
+                                <VBox fx:id="demandList" styleClass="phase-list" />
+                            </children>
+                        </VBox>
+                    </children>
+                </VBox>
+            </content>
+        </ScrollPane>
+        <Button fx:id="runButton" accessibleHelp="Leaves the preview and plays the traffic of the applied road. Changes have to be applied first." maxWidth="Infinity" mnemonicParsing="false" onAction="#runTraffic" styleClass="primary" text="Run applied road" />
+        <Button fx:id="returnButton" accessibleHelp="Leaves the road preview and shows the basic traffic demo. The road is kept." maxWidth="Infinity" mnemonicParsing="false" onAction="#returnToTraffic" styleClass="return-button" text="Return to the traffic demo" />
+    </children>
+</VBox>

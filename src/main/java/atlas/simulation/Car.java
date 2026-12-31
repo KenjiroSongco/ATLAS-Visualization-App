@@ -37,6 +37,17 @@ class Car {
         variant = random.nextInt(Vehicle.VARIANTS);
     }
 
+    /** With traits that were decided before, instead of drawn now. */
+    Car(int id, double arrival, double length, double width, double topSpeed, double acceleration, int variant) {
+        this.id = id;
+        this.arrival = arrival;
+        this.length = length;
+        this.width = width;
+        this.topSpeed = topSpeed;
+        this.acceleration = acceleration;
+        this.variant = variant;
+    }
+
     private static double between(Random random, double least, double most) {
         return least + random.nextDouble() * (most - least);
     }

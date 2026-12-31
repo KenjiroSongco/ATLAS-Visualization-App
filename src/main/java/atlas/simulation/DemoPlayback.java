@@ -92,6 +92,11 @@ public final class DemoPlayback {
         return run.vehicles();
     }
 
+    /** How many vehicles have arrived but found no room on the simulated road yet. */
+    public int waitingOutside() {
+        return run.waitingOutside();
+    }
+
     /** Starts or continues. Once complete, starts again from the beginning. */
     public void play() {
         if (state == State.COMPLETE) rewind();

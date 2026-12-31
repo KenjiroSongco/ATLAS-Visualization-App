@@ -52,6 +52,11 @@ final class WindowPolicy {
         return width >= threshold.width() && height >= threshold.height();
     }
 
+    /** Whether the top bar has room for the words beside the name. Every supported window does. */
+    static boolean fitsSubtitle(double sceneWidth) {
+        return sceneWidth >= COMPACT_FROM.width();
+    }
+
     /**
      * The tallest Analytics dock that leaves the viewport its minimum height. In windows too short
      * for both minimums the dock keeps its own, and the viewport gives way.
