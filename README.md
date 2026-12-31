@@ -18,6 +18,7 @@ The CLI calculates timing plans. The desktop app opens on a navigable Standard U
 | Intersection, zoom, pan and reset | Implemented (M5.2) |
 | Single-cycle signal playback | Implemented (M5.3) |
 | Seeded straight-through passenger traffic | Demonstration (M5.4) |
+| Shared lanes, protected turns, lane changes and extended clearance | Demonstration (M5.5) |
 | Scenario editing, road layouts and live analytics in the desktop app | Not implemented |
 | JSON scenario files | Deferred to M6 |
 
@@ -66,6 +67,17 @@ The opening view has two lanes in each direction. **Play** switches to a four-wa
 The allocator uses fixed T12 scores of 25, 10, 15 and 8. Seed 12 determines the illustrative initial queues and arrivals. The scores influence how many cars arrive on each arm. The demo does not infer scores from the moving cars or evaluate waiting-time reductions. At 120 seconds the lights remain red and the scene freezes, including any remaining queues.
 
 The sidebar shows the plan's scores and green durations. Queue measurements and Analytics Studio values remain blank. To see a signal change quickly, press **Restart**, then **Speed** until it reads **4x**, then **Play**. North turns yellow about 11 real seconds later.
+
+### Try the advanced intersection
+
+Select **Advanced demo**, then **Play**. Switching demos pauses at the beginning of the selected cycle and keeps your camera, panels and speed. Switch it off to return to T12.
+
+Watch the east and west approaches during the first few seconds for lane changes. The inside lane allows straight and left movements. The outside lane allows straight and right movements. Round lights serve straight and right traffic. Arrow lights serve protected left turns. **Next phase** jumps to the next group, including any wait for vehicles to clear.
+
+The four groups run in order, north/south straight and right, north/south left, east/west straight and right, then east/west left. The initial queues determine the plan once. A car waiting for another movement can block the cars behind it even on green.
+
+- **Grouped demand (O-03).** Each group's score counts distinct eligible cars in the initial queues. Counting stops at the first blocked or incompatible car in each lane. These are queue-only scores. The experimental D03 defaults do not determine this plan.
+- **Clearance (O-07).** The plan budgets 120 seconds including three seconds of yellow and two of all-red per phase. A slow car demonstrates what happens when the junction is still occupied. The timeline waits on all-red until the last committed car's rear clears. The elapsed time and cycle duration include the extra wait. Later greens keep their allocation.
 
 ### Keyboard
 
@@ -177,7 +189,7 @@ The query covers one cycle and never wraps. Repeating cycles, and deciding when 
 | `atlas` | Scoring, allocation, cycle plan and cycle state | nothing else in the project |
 | `atlas.cli` | Console interface | `atlas` |
 | `atlas.road` | Intersection geometry in metres, with east and south positive | nothing else in the project |
-| `atlas.simulation` | T12 demo, signal stages, playback and straight-through car motion | `atlas`, `atlas.road` |
+| `atlas.simulation` | T12 and advanced demos, grouped demand, signals, playback and car motion | `atlas`, `atlas.road` |
 | `atlas.ui` and `atlas.ui.viewport` | Dashboard, playback clock, camera, Canvas painters and navigation | `atlas`, `atlas.road`, `atlas.simulation` |
 | `atlas.baseline` | Historical formula, for comparison only | `atlas` |
 
@@ -185,7 +197,7 @@ The `atlas` package holds scoring (`ScoringConfig`, `TrafficObservation`, `Speed
 
 Only `atlas.ui` and its subpackages may use JavaFX. Architecture tests guard this boundary. The viewport uses a shared camera for all layers. At 1× the shorter axis spans 60 metres.
 
-The demo advances traffic in fixed 1/64-second steps and interpolates positions between steps. A car checks following distance and whether it can enter on green and clear the junction before the next green. This simplified model assumes straight movements and predictable single-file traffic.
+Both demos advance traffic in 1/64-second steps and interpolate positions between steps. T12 checks whether a car can enter on green and clear before the next green. Advanced traffic checks movement compatibility and reserves room in the receiving lane. A lane change needs gaps ahead and behind. Drivers who cannot move over in time continue straight.
 
 | In `atlas.ui` | Responsibility |
 |---|---|
@@ -230,11 +242,11 @@ The legacy test package preserves the M1 calculation and its test-only Phase. Th
 **Research**
 
 - D03 is experimental and has not been validated against field data. No waiting-time reduction has been measured or proven.
-- The demo covers one cycle. It has no adaptive loop, turning, lane changes or live traffic input.
+- Each demo covers one cycle of simulated passenger traffic. There is no adaptive loop or live traffic input.
 
 **Desktop app**
 
-- The desktop app runs the built-in T12 demo only. Use the CLI for custom timing calculations. Scenario editing remains disabled.
+- The desktop app offers two fixed demos. Use the CLI for custom timing calculations. Scenario editing remains disabled.
 - Launching the desktop app has been verified on Windows 11 with both Oracle JDK 24.0.2 and Eclipse Temurin JDK 21.0.13.1. Running it graphically on macOS or Linux is not yet verified, and the CI workflow does not open the window.
 - On JDK 24, JavaFX 21 prints warnings about native access and `sun.misc.Unsafe` at startup. They do not stop the app and are deliberately not hidden.
 - Content areas shorter than about 452 pixels are best effort: with Analytics Studio open, the viewport drops below its intended minimum height of 180. This mainly affects small screens at 150% scaling or more.

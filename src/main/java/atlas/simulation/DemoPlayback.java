@@ -1,9 +1,9 @@
 package atlas.simulation;
 
 import atlas.CyclePlan;
-import atlas.PhaseInterval;
 import atlas.road.IntersectionGeometry;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * Plays one cycle of signals and traffic from start to end, without repeating it. It has no clock of its
@@ -13,33 +13,27 @@ public final class DemoPlayback {
     public enum State { PAUSED, PLAYING, COMPLETE }
 
     private static final int FASTEST = 4;
+    /** More than any cycle takes. Keeps a huge elapsed time from overflowing. */
+    private static final long LONGEST_ADVANCE = 3600 * TrafficSimulation.NANOS_PER_SECOND;
 
-    private final IntersectionGeometry geometry;
-    private final SignalProgram signals;
-    private final long seed;
-    /** Whole nanoseconds, so that equal times are equal however many frames led to them. */
-    private final long cycleNanos;
+    private final Supplier<? extends CycleRun> runs;
 
-    private TrafficSimulation traffic;
-    private long nanos;
-    private State state = State.PAUSED;
+    private CycleRun run;
+    private State state;
     private int speed = 1;
 
     public DemoPlayback(IntersectionGeometry geometry, SignalProgram signals, long seed) {
-        this.geometry = geometry;
-        this.signals = signals;
-        this.seed = seed;
-        cycleNanos = nanos(signals.plan().cycleSeconds());
+        this(() -> new PlannedRun(geometry, signals, seed));
+    }
+
+    /** @param runs gives a new run at every start, and always the same one */
+    DemoPlayback(Supplier<? extends CycleRun> runs) {
+        this.runs = runs;
         rewind();
     }
 
-    private static long nanos(double seconds) {
-        return (long) Math.ceil(seconds * TrafficSimulation.NANOS_PER_SECOND);
-    }
-
     private void rewind() {
-        traffic = new TrafficSimulation(geometry, signals, seed);
-        nanos = 0;
+        run = runs.get();
         state = State.PAUSED;
     }
 
@@ -53,23 +47,49 @@ public final class DemoPlayback {
     }
 
     public long nanos() {
-        return nanos;
+        return run.nanos();
     }
 
+    /** The time that has really passed in the simulation, including any overrun. */
     public double seconds() {
-        return (double) nanos / TrafficSimulation.NANOS_PER_SECOND;
+        return (double) run.nanos() / TrafficSimulation.NANOS_PER_SECOND;
     }
 
     public CyclePlan plan() {
-        return signals.plan();
+        return run.plan();
+    }
+
+    /** How far the plan has got. The same as seconds() until a clearance is held. */
+    public double planSeconds() {
+        return run.planSeconds();
+    }
+
+    /** How much longer than planned the clearance of each phase has lasted so far. */
+    public List<Double> overruns() {
+        return run.overruns();
+    }
+
+    /** The sum of all overruns so far. The plan's own cycle never includes it. */
+    public double overrunSeconds() {
+        return run.overruns().stream().mapToDouble(Double::doubleValue).sum();
+    }
+
+    /** Whether all signals stay red after the planned clearance, until the junction is clear. */
+    public boolean holding() {
+        return run.holding();
+    }
+
+    /** How long the clearance has been held for, or 0 if it is not. */
+    public double holdSeconds() {
+        return holding() ? overruns().get(plan().intervals().indexOf(signal().phase())) : 0;
     }
 
     public SignalStatus signal() {
-        return state == State.COMPLETE ? SignalStatus.COMPLETE : signals.at(seconds());
+        return run.signal();
     }
 
     public List<Vehicle> vehicles() {
-        return traffic.vehicles();
+        return run.vehicles();
     }
 
     /** Starts or continues. Once complete, starts again from the beginning. */
@@ -90,35 +110,29 @@ public final class DemoPlayback {
     /** Moves on by the real time that has passed, times the speed. Does nothing unless playing. */
     public void advance(long elapsedNanos) {
         if (state != State.PLAYING || elapsedNanos <= 0) return;
-        moveTo(nanos + Math.min(elapsedNanos, cycleNanos) * speed);
+        run.advanceTo(run.nanos() + Math.min(elapsedNanos, LONGEST_ADVANCE) * speed);
+        completeAtEnd();
     }
 
     /** Pauses and moves on by one simulated second. */
     public void stepSecond() {
         pause();
-        moveTo(nanos + TrafficSimulation.NANOS_PER_SECOND);
+        run.advanceTo(run.nanos() + TrafficSimulation.NANOS_PER_SECOND);
+        completeAtEnd();
     }
 
     /** Pauses and moves on to the next green, or to the end of the cycle after the last one. */
     public void nextPhase() {
         pause();
-        for (PhaseInterval phase : plan().intervals()) {
-            long start = nanos(phase.greenStart());
-            if (start > nanos) {
-                moveTo(start);
-                return;
-            }
-        }
-        moveTo(cycleNanos);
+        run.advanceToNextPhase();
+        completeAtEnd();
     }
 
     public void cycleSpeed() {
         speed = speed == FASTEST ? 1 : speed * 2;
     }
 
-    private void moveTo(long target) {
-        nanos = Math.min(target, cycleNanos);
-        traffic.advanceTo(nanos);
-        if (nanos == cycleNanos) state = State.COMPLETE;
+    private void completeAtEnd() {
+        if (run.complete()) state = State.COMPLETE;
     }
 }

@@ -118,7 +118,9 @@ class InteractionUiTest {
             press(KeyCode.TAB);
             assertEquals("playButton", focused(), "disabled buttons are skipped");
             press(KeyCode.TAB);
-            assertEquals("controlsToggle", focused(), "disabled buttons are skipped");
+            assertEquals("roadLayouts", focused(), "disabled buttons are skipped");
+            press(KeyCode.TAB);
+            assertEquals("controlsToggle", focused());
             click("controlsToggle");
             focus("analyticsToggle");
             press(KeyCode.TAB);
@@ -128,7 +130,7 @@ class InteractionUiTest {
             press(KeyCode.TAB);
             assertEquals("playButton", focused());
             press(KeyCode.TAB);
-            assertEquals("controlsToggle", focused());
+            assertEquals("roadLayouts", focused());
             press(KeyCode.TAB, true, false);
             assertEquals("playButton", focused());
             press(KeyCode.TAB, true, false);
@@ -278,6 +280,7 @@ class InteractionUiTest {
 
     @Test void enabledButtonsReactToHoverAndPress() throws Exception {
         run(() -> {
+            assertStates("roadLayouts", "#EFEFEF", "#E4E4E4", "#D7D7D7");
             assertStates("controlsToggle", "#EFEFEF", "#E4E4E4", "#D7D7D7");
             click("controlsToggle");
             assertStates("controlsToggle", "#1C1C1C", "#333333", "#000000");
@@ -288,7 +291,6 @@ class InteractionUiTest {
 
     @Test void disabledButtonsDoNotReactToTheMouse() throws Exception {
         run(() -> {
-            assertStates("roadLayouts", "#EFEFEF", "#EFEFEF", "#EFEFEF");
             assertStates("restartButton", "#EFEFEF", "#EFEFEF", "#EFEFEF");
             click("controlsToggle");
             assertStates("applyButton", "#C9C9C9", "#C9C9C9", "#C9C9C9");

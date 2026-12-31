@@ -1,6 +1,7 @@
 package atlas.ui;
 
 import atlas.road.StandardUrban;
+import atlas.simulation.AdvancedDemo;
 import atlas.simulation.DemoPlayback;
 import atlas.simulation.T12Demo;
 import atlas.ui.WindowPolicy.Density;
@@ -36,7 +37,8 @@ import javafx.stage.Window;
 
 /**
  * Connects the panel buttons to PanelState and fits the layout to the state and window size. Once Play
- * is pressed, also shows the traffic demonstration in the viewport, sidebar and playback card.
+ * is pressed or the advanced demonstration is chosen, also shows the traffic in the viewport, sidebar
+ * and playback card.
  */
 public class DashboardController {
     /** Set while the keyboard is in use. atlas.css draws the focus ring only then. */
@@ -57,10 +59,12 @@ public class DashboardController {
     private final ObjectProperty<Density> density = new SimpleObjectProperty<>(Density.REGULAR);
     private final ViewportPane viewport = new ViewportPane();
     private final TrafficDemo demo = new TrafficDemo();
-    private boolean demoOpen;
+    /** The demonstration on screen, or null while it is the static intersection. */
+    private DemoPlayback shown;
     private ObservableValue<Boolean> windowShowing;
 
     @FXML private Region dashboard;
+    @FXML private ToggleButton roadLayouts;
     @FXML private Label scenarioStatus;
     @FXML private ToggleButton controlsToggle;
     @FXML private ToggleButton analyticsToggle;
@@ -123,24 +127,29 @@ public class DashboardController {
 
         playbackCardController.connect(demo);
         demo.setOnChange(this::showDemo);
+        roadLayouts.selectedProperty().addListener((property, was, advanced) -> demo.setAdvanced(advanced));
         windowShowing = dashboard.sceneProperty()
                 .flatMap(Scene::windowProperty).flatMap(Window::showingProperty).orElse(false);
         windowShowing.addListener((property, was, showing) -> demo.setWindowShowing(showing));
     }
 
-    /** The first time, replaces the static intersection. The camera and the panels stay as they are. */
+    /**
+     * Replaces the static intersection, or the other demonstration, if this one is not open yet. The
+     * camera and the panels stay as they are.
+     */
     private void showDemo() {
         DemoPlayback playback = demo.playback();
-        if (!demoOpen) {
-            demoOpen = true;
-            scenarioStatus.setText(T12Demo.TITLE);
-            playbackCardController.open(playback);
-            statusSidebarController.showPlan(playback.plan());
-            viewport.setPainter(new TrafficPainter(
-                    T12Demo.GEOMETRY, playback::vehicles, playback::signal));
+        if (playback != shown) {
+            shown = playback;
+            boolean advanced = demo.advanced();
+            scenarioStatus.setText(advanced ? AdvancedDemo.TITLE : T12Demo.TITLE);
+            playbackCardController.open(playback, advanced);
+            statusSidebarController.showPlan(playback.plan(), advanced);
+            viewport.setPainter(new TrafficPainter(advanced ? AdvancedDemo.GEOMETRY : T12Demo.GEOMETRY,
+                    playback::vehicles, playback::signal, advanced));
         }
         playbackCardController.show(playback);
-        statusSidebarController.showSignal(playback.signal());
+        statusSidebarController.show(playback);
         viewport.repaint();
     }
 
