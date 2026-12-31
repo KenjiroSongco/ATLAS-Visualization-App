@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<ScrollPane fx:id="controlPanel" accessibleText="Scenario inputs" fitToHeight="true" fitToWidth="true" hbarPolicy="NEVER" styleClass="scroll-area, control-panel"
+            xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="atlas.ui.ControlPanelController">
+    <content>
+        <VBox styleClass="control-content">
+            <children>
+                <HBox styleClass="panel-header">
+                    <children>
+                        <Label minWidth="-Infinity" styleClass="card-title" text="Scenario inputs" />
+                        <Region HBox.hgrow="ALWAYS" />
+                        <Button fx:id="hideButton" accessibleText="Hide Control Panel" mnemonicParsing="false" onAction="#hide" styleClass="hide" text="Hide" />
+                    </children>
+                </HBox>
+                <Label styleClass="panel-subtitle" text="Traffic measurements" />
+                <Region styleClass="panel-rule" />
+                <HBox styleClass="input-headers">
+                    <children>
+                        <Label styleClass="input-header, phase-header" text="Phase" />
+                        <Label styleClass="input-header, queue-header" text="Queue" />
+                        <Label styleClass="input-header, speed-header" text="km/h" />
+                    </children>
+                </HBox>
+                <GridPane styleClass="input-grid">
+                    <columnConstraints>
+                        <ColumnConstraints minWidth="66.0" prefWidth="74.0" />
+                        <ColumnConstraints minWidth="96.0" prefWidth="106.0" />
+                        <ColumnConstraints minWidth="74.0" prefWidth="74.0" />
+                    </columnConstraints>
+                    <children>
+                        <Label styleClass="input-phase" text="North" GridPane.rowIndex="0" />
+                        <TextField fx:id="northQueue" accessibleText="North queue length" disable="true" styleClass="input-field" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                        <TextField fx:id="northSpeed" accessibleText="North average speed in km/h" disable="true" styleClass="input-field" GridPane.columnIndex="2" GridPane.rowIndex="0" />
+                        <Label styleClass="input-phase" text="East" GridPane.rowIndex="1" />
+                        <TextField fx:id="eastQueue" accessibleText="East queue length" disable="true" styleClass="input-field" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                        <TextField fx:id="eastSpeed" accessibleText="East average speed in km/h" disable="true" styleClass="input-field" GridPane.columnIndex="2" GridPane.rowIndex="1" />
+                        <Label styleClass="input-phase" text="South" GridPane.rowIndex="2" />
+                        <TextField fx:id="southQueue" accessibleText="South queue length" disable="true" styleClass="input-field" GridPane.columnIndex="1" GridPane.rowIndex="2" />
+                        <TextField fx:id="southSpeed" accessibleText="South average speed in km/h" disable="true" styleClass="input-field" GridPane.columnIndex="2" GridPane.rowIndex="2" />
+                        <Label styleClass="input-phase" text="West" GridPane.rowIndex="3" />
+                        <TextField fx:id="westQueue" accessibleText="West queue length" disable="true" styleClass="input-field" GridPane.columnIndex="1" GridPane.rowIndex="3" />
+                        <TextField fx:id="westSpeed" accessibleText="West average speed in km/h" disable="true" styleClass="input-field" GridPane.columnIndex="2" GridPane.rowIndex="3" />
+                    </children>
+                </GridPane>
+                <Label styleClass="input-note" text="Speed is the previous cycle’s&#10;average. Leave blank if unknown." />
+                <Label styleClass="unavailable-note" text="Scenario editing is not available yet." />
+                <Button fx:id="applyButton" disable="true" mnemonicParsing="false" styleClass="primary, wide" text="Apply scenario" />
+                <HBox styleClass="reset-row">
+                    <children>
+                        <Button fx:id="resetButton" disable="true" mnemonicParsing="false" styleClass="wide" text="Reset inputs" />
+                    </children>
+                </HBox>
+            </children>
+        </VBox>
+    </content>
+</ScrollPane>
