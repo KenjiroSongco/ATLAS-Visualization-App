@@ -10,6 +10,9 @@ import java.util.function.Supplier;
  * Plays one cycle of signals and traffic from start to end. In the other {@link CycleMode modes} it plays
  * cycle after cycle and is never complete. It has no clock of its own: whoever shows it reports how much
  * real time has passed.
+ *
+ * <p>Any time that has been reached can be shown again, by a {@link Replay} from the start. Everything here
+ * belongs to one thread. Only the replay may be worked out on another.
  */
 public final class DemoPlayback {
     public enum State { PAUSED, PLAYING, COMPLETE }
@@ -23,6 +26,10 @@ public final class DemoPlayback {
     private CycleRun run;
     private State state;
     private int speed = 1;
+    /** The furthest that this run has got, however far back it is shown now. */
+    private long recordedNanos;
+    /** The only replay that may still be shown, or null. */
+    private Replay pending;
 
     public DemoPlayback(IntersectionGeometry geometry, SignalProgram signals, long seed) {
         this(() -> new PlannedRun(geometry, signals, seed));
@@ -35,8 +42,15 @@ public final class DemoPlayback {
     }
 
     private void rewind() {
+        dropReplay();
         run = runs.get();
+        recordedNanos = 0;
         state = State.PAUSED;
+    }
+
+    private void dropReplay() {
+        if (pending != null) pending.cancel();
+        pending = null;
     }
 
     public State state() {
@@ -50,6 +64,11 @@ public final class DemoPlayback {
 
     public long nanos() {
         return run.nanos();
+    }
+
+    /** The latest time reached since the run started. Going back to an earlier one does not change it. */
+    public long recordedNanos() {
+        return recordedNanos;
     }
 
     /** The time that has really passed in the simulation, including any overrun and all earlier cycles. */
@@ -160,6 +179,7 @@ public final class DemoPlayback {
 
     /** Starts or continues. Once complete, starts again from the beginning. */
     public void play() {
+        dropReplay();
         if (state == State.COMPLETE) rewind();
         state = State.PLAYING;
     }
@@ -173,32 +193,65 @@ public final class DemoPlayback {
         rewind();
     }
 
+    /**
+     * Pauses and begins to go to a time that has been reached before. Nothing else changes until the replay
+     * is {@link #commit committed}. A later request, or anything else that moves the playback or starts it,
+     * cancels the replay.
+     *
+     * @param targetNanos from 0 to {@link #recordedNanos}
+     * @throws IllegalArgumentException if that time has not been reached. Nothing changes then.
+     */
+    public Replay prepareReplay(long targetNanos) {
+        if (targetNanos < 0 || targetNanos > recordedNanos)
+            throw new IllegalArgumentException(
+                    "Cannot go to " + targetNanos + " ns, as only 0 to " + recordedNanos + " ns are recorded");
+        pause();
+        dropReplay();
+        pending = new Replay(runs, targetNanos);
+        return pending;
+    }
+
+    /**
+     * Shows a replay that is ready, paused or complete. The speed and what is recorded are kept.
+     *
+     * @return false if it is not ready or no longer wanted. Nothing changes then.
+     */
+    public boolean commit(Replay replay) {
+        if (replay != pending || !replay.ready()) return false;
+        pending = null;
+        run = replay.run();
+        state = run.complete() ? State.COMPLETE : State.PAUSED;
+        return true;
+    }
+
     /** Moves on by the real time that has passed, times the speed. Does nothing unless playing. */
     public void advance(long elapsedNanos) {
         if (state != State.PLAYING || elapsedNanos <= 0) return;
         run.advanceTo(run.nanos() + Math.min(elapsedNanos, LONGEST_ADVANCE) * speed);
-        completeAtEnd();
+        moved();
     }
 
     /** Pauses and moves on by one simulated second. */
     public void stepSecond() {
         pause();
         run.advanceTo(run.nanos() + TrafficSimulation.NANOS_PER_SECOND);
-        completeAtEnd();
+        moved();
     }
 
     /** Pauses and moves on to the next green, or to the end of a single cycle after the last one. */
     public void nextPhase() {
         pause();
         run.advanceToNextPhase();
-        completeAtEnd();
+        moved();
     }
 
     public void cycleSpeed() {
         speed = speed == FASTEST ? 1 : speed * 2;
     }
 
-    private void completeAtEnd() {
+    private void moved() {
+        dropReplay();
+        recordedNanos = Math.max(recordedNanos, run.nanos());
         if (run.complete()) state = State.COMPLETE;
     }
 }

@@ -154,7 +154,7 @@ public class DashboardController {
             followSize(scene);
         });
 
-        playbackCardController.connect(demo);
+        playbackCardController.connect(demo, viewport, viewportHost, this::showSidebar);
         demo.setOnChange(this::showDemo);
         roadLayouts.selectedProperty().addListener((property, was, advanced) -> {
             leaveRoads();
@@ -257,18 +257,24 @@ public class DashboardController {
     /** The demonstrations cannot be played while another road is on screen. */
     private void makeWayForRoads() {
         boolean traffic = roads.mode() == RoadWorkspace.Mode.TRAFFIC;
-        for (Node node : new Node[] {statusSidebar, playbackArea}) {
-            node.setVisible(traffic);
-            node.setManaged(traffic);
-        }
+        playbackArea.setVisible(traffic);
+        playbackArea.setManaged(traffic);
         playbackArea.setDisable(!traffic);
+        showSidebar();
         showScene();
+    }
+
+    private void showSidebar() {
+        boolean shown = roads.mode() == RoadWorkspace.Mode.TRAFFIC && !playbackCardController.cleanView();
+        statusSidebar.setVisible(shown);
+        statusSidebar.setManaged(shown);
     }
 
     private void showScene() {
         boolean traffic = roads.mode() == RoadWorkspace.Mode.TRAFFIC;
         scenarioStatus.setText(traffic ? trafficTitle : "Road layout preview");
         viewport.setPainter(traffic ? trafficPainter : roads.painter());
+        playbackCardController.setRoad(traffic && trafficPainter instanceof TrafficPainter road ? road : null);
         showStudio();
     }
 
@@ -425,7 +431,7 @@ public class DashboardController {
         });
     }
 
-    private static boolean isInside(Node node, Node ancestor) {
+    static boolean isInside(Node node, Node ancestor) {
         for (Node at = node; at != null; at = at.getParent())
             if (at == ancestor) return true;
         return false;
@@ -434,6 +440,8 @@ public class DashboardController {
     private void listenToKeyboard(Scene scene) {
         shortcut(scene, KeyCode.DIGIT1, panels.controlsOpenProperty());
         shortcut(scene, KeyCode.DIGIT2, panels.analyticsOpenProperty());
+        scene.getAccelerators().put(new KeyCodeCombination(KeyCode.DIGIT3, KeyCombination.CONTROL_DOWN),
+                playbackCardController::toggleWorkspace);
         scene.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
             if (!event.getCode().isModifierKey()) dashboard.pseudoClassStateChanged(KEYBOARD, true);
         });

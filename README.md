@@ -3,11 +3,13 @@
 ## Project Overview
 ATLAS (Advancing Traffic Lights Algorithm System) is an intelligent, algorithm-driven traffic light simulator designed to improve urban road management. Motivated by the severe traffic congestion and road safety issues in major urban centers like Metro Manila, it explores replacing static traffic timers with green times calculated from traffic measurements.
 
-ATLAS calculates a "Priority Score" for each phase from its vehicle queue length and average speed, then divides a fixed cycle's green time according to those scores. The aim is to reduce waiting time. That benefit has not been measured: ATLAS is a research prototype, its scoring model is experimental, and it does not control real signals.
+ATLAS calculates a "Priority Score" for each phase from its vehicle queue length and average speed, then divides a fixed cycle's green time according to those scores. The aim is to reduce waiting time. ATLAS is a research prototype with an experimental scoring model. It does not control real signals.
 
 ## Current status
 
 The CLI calculates timing plans. The desktop app opens on a navigable Standard Urban intersection. Press **Play** to run the T12 demo with passenger cars, working signals and a 120-second timeline.
+
+The [M6 synthetic experiment](docs/M6-Handoff.md) missed the 20% reduction target. Across 6,161 matched vehicles, mean wait was 44.08 s with fixed timing and 46.48 s with default D03. Only the directional profile improved on average.
 
 | Area | Status |
 |---|---|
@@ -22,8 +24,10 @@ The CLI calculates timing plans. The desktop app opens on a navigable Standard U
 | Road, signal, vehicle and demand editors with seeded playback | Implemented (M5.6) |
 | Fixed repeating and adaptive cycles for applied roads | Implemented (M5.7), experimental |
 | Analytics Studio for applied roads | Implemented (M5.8) |
+| Workspace: replay, marks, selecting and following vehicles | Implemented (M5.9) |
+| [Stabilization and M6 handoff](docs/M510-Handoff.md) | Windows verification and known limitations (M5.10) |
 | Measurement inputs in the Control Panel | Not implemented |
-| JSON scenario files | Deferred to M6 |
+| [Headless waiting-time evaluation](docs/M6-Handoff.md) | JSON scenario batches, paired comparisons and CSV exports (M6) |
 
 ## Build and run
 
@@ -45,6 +49,10 @@ java -cp target/classes atlas.cli.AtlasCLI
 ~~~
 
 The CLI does not use JavaFX.
+
+**Waiting-time experiment**
+
+Follow the [M6 instructions](docs/M6-Handoff.md#reproduce-the-experiment) to run the [example batch](src/main/resources/atlas/evaluation/m6-batch.json) without a display. The evaluator takes a JSON file and an output directory. The interactive CLI and desktop app keep their existing inputs.
 
 ## Using the desktop app
 
@@ -132,12 +140,32 @@ Delay is the travel time beyond what the same vehicle needs on the same path alo
 
 During playback the open view refreshes about twice per simulated second. It refreshes at once when you pause, step, restart or choose something. These numbers describe one simulated run and do not compare timing methods.
 
+### Go back and look closer
+
+Once traffic has been started, switch on **Workspace** in the playback card (Ctrl+3). Its tools take the place of the note and the timeline in both demos and in all three modes of an applied road.
+
+| Tool | Effect |
+|---|---|
+| Time slider | Shows the whole run so far, over all cycles and holds. Drag it, or click anywhere on it. The traffic pauses, the chosen time is shown, and the run goes there when you let go. |
+| Latest | Return to the furthest time reached. |
+| Grid | Lines every 10 m, or 5 m when zoomed in, with a scale. |
+| Slow | Dashed amber outlines for vehicles at 5 km/h or less, solid red ones for those standing still. |
+| Bounds | The exact length, width and direction of each simulated vehicle. |
+| Clean | Hide the status sidebar and all marks. |
+| ‹ and › | Select the previous or next vehicle by ID, beginning with the one nearest to the junction. Clicking a vehicle selects it too, and clicking beside it selects none. |
+| Follow | Keep the selected vehicle in the middle, also beyond the usual limits of the view. Zooming, panning or resetting the view ends it. Switching it off returns to the view from before. |
+
+The selected vehicle is shown with its type, ID, approach and speed. **Play** from an earlier time repeats exactly what happened. **Restart**, another mode or another road starts a new history.
+
 ### Keyboard
 
 | Keys | Action |
 |---|---|
 | Ctrl+1 | Open or close the Control Panel |
 | Ctrl+2 | Open or close Analytics Studio |
+| Ctrl+3 | Switch the workspace tools on or off, once traffic has been started |
+| Left / Right, Page Up / Page Down, Home / End | Move the focused time slider by 1 s, by 10 s, or to the start or latest time |
+| Esc | Deselect the vehicle while the intersection or a workspace tool has focus |
 | + / −, arrow keys, 0 | Zoom, pan and reset while the intersection has focus |
 | Tab / Shift+Tab | Move to the next or previous available control |
 | Space | Activate the focused button |
@@ -186,7 +214,7 @@ For each round, distribute the remaining green budget in proportion to active sc
 
 ### Traffic scoring (D03, experimental)
 
-Traffic mode uses the Multiplicative Speed-Deficit Model. It has **not** been validated against field data, and this simulator has no measured wait-time benefit yet.
+Traffic mode uses the Multiplicative Speed-Deficit Model. It has **not** been validated against field data. See the [M6 comparison](docs/M6-Handoff.md) for measurements in simulation.
 
     D = 1 - min(V, V_ref) / V_ref
     P = Q * (1 + alpha * D)
@@ -232,11 +260,12 @@ The query covers one cycle and never wraps. `atlas.simulation` starts a new plan
 
 - **Demo clearance (O-01, approved 2026-12-31).** The T12 demo shows yellow for the first three seconds of each five-second clearance, followed by two seconds of all-red. This leaves the allocator and cycle length unchanged. For example, North shows green from 0 up to 42.5 s, yellow until 45.5 s, then all approaches show red until East starts at 47.5 s. These are demonstration settings only.
 
-- **D07 (input format): accepted.** Interactive console prompts are the primary input format, covering traffic measurements and explicit priority scores. JSON scenario files are deferred to M6.
+- **D07 (input format): accepted.** Interactive console prompts remain the primary input for measurements and explicit priority scores. The M6 evaluator reads JSON scenario files.
 - **D03 (scoring model): accepted 2026-12-29 as experimental.** Implemented in M4. It replaces the original formula in the CLI.
 - **M4 choices (2026-12-29):** typed speeds count as previous-cycle averages; sample aggregation and coverage are API only; scoring defaults are viewable, not editable; fractional cycles are rejected only by `expectedSamples`; speed is prompted even for empty queues.
 - **M5.7 choices:** the adaptive mode scores lanes with the unchanged D03 defaults and combines them 0.7 / 0.3 per phase. The weights are design choices and have not been validated. [The M5.7 handoff](docs/M57-Handoff.md) lists the measurement rules.
 - **M5.8 choices:** analytics only record. Neither scores nor signals depend on them. [The M5.8 handoff](docs/M58-Handoff.md) lists the definitions.
+- **M5.9 choices:** going back simulates the run again from its start instead of storing snapshots. [The M5.9 handoff](docs/M59-Handoff.md) explains replays and following.
 
 ## Architecture
 
@@ -245,7 +274,8 @@ The query covers one cycle and never wraps. `atlas.simulation` starts a new plan
 | `atlas` | Scoring, allocation, cycle plan and cycle state | nothing else in the project |
 | `atlas.cli` | Console interface | `atlas` |
 | `atlas.road` | Intersection geometry in metres, with east and south positive | nothing else in the project |
-| `atlas.simulation` | Demos, scenario validation, vehicle mixes, seeded demand, signals, playback, motion, lane measurements, adaptive plans and run analytics | `atlas`, `atlas.road` |
+| `atlas.simulation` | Demos, scenario validation, vehicle mixes, seeded demand, signals, playback, motion, lane measurements, adaptive plans and run analytics | `atlas`, `atlas.road`, `atlas.baseline` for evaluation only |
+| `atlas.evaluation` | Headless experiment runner, matched comparisons and CSV exports | `atlas.simulation`, `atlas.road`, Gson |
 | `atlas.ui` and `atlas.ui.viewport` | Dashboard, playback clock, camera, Canvas painters and navigation | `atlas`, `atlas.road`, `atlas.simulation` |
 | `atlas.baseline` | Historical formula, for comparison only | `atlas` |
 
@@ -260,7 +290,8 @@ Both demos advance traffic in 1/64-second steps and interpolate positions betwee
 | `AtlasApp` | Starts the app: loads the fonts and dashboard, then sizes and shows the window |
 | `DashboardController` | Connects the panel buttons, shortcuts, focus and density |
 | `ControlPanelController`, `StatusSidebarController` | Control Panel's Hide button; sidebar cards |
-| `PlaybackBarController`, `TrafficDemo` | Playback buttons, cycle modes and timeline; the traffic that is running |
+| `PlaybackBarController`, `TrafficDemo` | Playback buttons, cycle modes and timeline; the traffic that is running and its replays |
+| `WorkspaceToolsController` | Time slider, marks, selecting and following vehicles |
 | `MeasuredInputs` | Lane measurements behind an adaptive plan |
 | `AnalyticsController`, `AnalyticsText` | The five analytics views of applied roads; their wording, without JavaFX classes |
 | `AnalyticsTable`, `Pager` | Tables that keep their labels; paging through long lists |
@@ -288,7 +319,7 @@ GitHub Actions runs `mvn clean verify` on Ubuntu with Java 21 for pushes and pul
 
 Geometry and camera tests check alignment and navigation limits. Pixel tests cover road markings, scenery, signal placement and resize behavior. Navigation tests exercise the keyboard and mouse in the dashboard.
 
-Simulation tests check phase boundaries, replay at different speeds, queue discharge, braking, following distance and entry on green. Playback UI tests exercise the controls, timeline, signal lamps, cars, window visibility and camera retention. Multi-cycle tests check that traffic carries over, that runs repeat at any speed or frame rate, and the queue, sampling and fallback rules. The cycle mode UI tests save screenshots at three window sizes with each combination of panels. Analytics tests recount a run from its vehicles. The Analytics Studio tests compare each view with that record, and check its refresh, keyboard access and fit at the same three sizes.
+Simulation tests check phase boundaries, replay at different speeds, queue discharge, braking, following distance and entry on green. Playback UI tests exercise the controls, timeline, signal lamps, cars, window visibility and camera retention. Multi-cycle tests check that traffic carries over, that runs repeat at any speed or frame rate, and the queue, sampling and fallback rules. The cycle mode UI tests save screenshots at three window sizes with each combination of panels. Analytics tests recount a run from its vehicles. The Analytics Studio tests compare each view with that record, and check its refresh, keyboard access and fit at the same three sizes. Replay tests compare earlier times with runs that never went back. The workspace tests cover cancelled and failed replays, marks, following and fit.
 
 - **No display needed:** package boundaries, panel state, density limits, window sizing, FXML files and their controllers, style classes, bundled fonts, and a check that no view contains an invented number.
 - **Graphical:** layout at 18 window sizes in all four panel states, the approved 1440×900 geometry, cut-off text, the system-font fallback, animation and reversal, resizing across densities during an animation, shortcuts, Tab order, focus and startup focus.
@@ -301,9 +332,8 @@ The legacy test package preserves the M1 calculation and its test-only Phase. Th
 
 **Research**
 
-- D03 is experimental and has not been validated against field data. No waiting-time reduction has been measured or proven.
-- T12 and the advanced demo each cover one cycle of simulated passenger traffic. Applied roads can repeat or adapt their cycle, but all measurements come from ideal simulated sensors. There is no live traffic input.
-- The adaptive mode has not been compared with fixed timing. It shows how plans follow measurements, not that they reduce waiting.
+- D03 is experimental. The [M6 experiment](docs/M6-Handoff.md) uses synthetic traffic at one intersection. A real-world waiting-time benefit remains unproven.
+- T12 and the advanced demo each cover one cycle of simulated passenger traffic. Applied roads in the desktop app use ideal simulated sensors. Only the evaluator simulates lost speed samples. There is no live traffic input.
 - Analytics Studio describes one simulated run at a time. It does not compare runs or export its values.
 
 **Desktop app**
@@ -315,4 +345,6 @@ The legacy test package preserves the M1 calculation and its test-only Phase. Th
 - The minimum window size is set from the primary screen at launch and is not updated if the window moves to a smaller screen.
 - The first resize across a density limit after launch can pause briefly.
 - In the repeating modes one frame makes up for at most 0.25 s of real time. After the computer sleeps, playback continues from where it was.
+- Going to another time simulates the run again from its start, so it takes longer the further that time is from the start. The window stays usable meanwhile.
+- While the workspace is off, its switch cannot be reached with Tab. Use Ctrl+3.
 - If more vehicles arrive than can leave, the queue outside the simulated road keeps growing for as long as a repeating mode runs.

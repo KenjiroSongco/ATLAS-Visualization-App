@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Slider?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.layout.HBox?>
+
+<HBox fx:id="workspaceTools" minHeight="0.0" prefHeight="0.0" styleClass="workspace-tools" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="atlas.ui.WorkspaceToolsController">
+    <fx:define>
+        <HBox fx:id="historyRow" styleClass="workspace-tools, history-row">
+            <children>
+                <Slider fx:id="historySlider" accessibleHelp="Arrow keys move by a second, Page Up and Page Down by ten. Home goes to the start and End to the latest time." accessibleText="Time in this run, in seconds" disable="true" max="1.0" styleClass="history-slider" HBox.hgrow="ALWAYS" />
+                <Label fx:id="historyLabel" styleClass="history-time" />
+                <HBox minWidth="-Infinity">
+                    <children>
+                        <Button fx:id="latestButton" accessibleText="Go to the latest time" disable="true" mnemonicParsing="false" onAction="#latest" text="Latest" />
+                    </children>
+                </HBox>
+            </children>
+        </HBox>
+    </fx:define>
+    <children>
+        <HBox minWidth="-Infinity" styleClass="tool-group">
+            <children>
+                <ToggleButton fx:id="gridToggle" accessibleText="Distance grid and scale" mnemonicParsing="false" onAction="#mark" text="Grid" />
+                <ToggleButton fx:id="slowToggle" accessibleText="Mark slow and stopped vehicles" mnemonicParsing="false" onAction="#mark" text="Slow" />
+                <ToggleButton fx:id="boundsToggle" accessibleText="Outline the bounds of vehicles" mnemonicParsing="false" onAction="#mark" text="Bounds" />
+                <ToggleButton fx:id="cleanToggle" accessibleHelp="Hides the status sidebar and all marks." accessibleText="Clean view" mnemonicParsing="false" onAction="#clean" text="Clean" />
+            </children>
+        </HBox>
+        <HBox minWidth="-Infinity" styleClass="tool-group">
+            <children>
+                <Button fx:id="previousVehicle" accessibleText="Select the previous vehicle" mnemonicParsing="false" onAction="#previous" text="‹" />
+                <Button fx:id="nextVehicle" accessibleText="Select the next vehicle" mnemonicParsing="false" onAction="#next" text="›" />
+                <ToggleButton fx:id="followToggle" accessibleHelp="Keeps the selected vehicle in the middle. Moving the view ends it." accessibleText="Follow the vehicle" mnemonicParsing="false" onAction="#follow" text="Follow" />
+            </children>
+        </HBox>
+        <Label fx:id="vehicleLabel" styleClass="vehicle-info" />
+    </children>
+</HBox>

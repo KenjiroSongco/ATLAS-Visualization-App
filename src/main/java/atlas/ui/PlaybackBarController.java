@@ -6,21 +6,33 @@ import atlas.simulation.CycleMode;
 import atlas.simulation.DemoPlayback;
 import atlas.simulation.DemoPlayback.State;
 import atlas.simulation.T12Demo;
+import atlas.ui.viewport.TrafficPainter;
+import atlas.ui.viewport.ViewportPane;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.geometry.Insets;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 
 /**
  * Passes the playback buttons and the choice of the cycle mode on to the traffic, and shows where in the
- * cycle it is.
+ * cycle it is, or the workspace tools instead.
  */
 public class PlaybackBarController {
     /** On the row of buttons while it also has the cycle modes. atlas.css then makes room for them. */
     private static final String WITH_CYCLES = "with-cycles";
+    /** On the track while it has the slider of the workspace, which draws its own. */
+    private static final String WITH_HISTORY = "with-history";
 
     private final CycleTimeline timeline = new CycleTimeline();
     private TrafficDemo demo;
@@ -33,6 +45,15 @@ public class PlaybackBarController {
     /** Null while there is no choice of the cycle mode. */
     private ChoiceButtons<CycleMode> modes;
 
+    /** Both are loaded when the workspace is first switched on, and null before. */
+    private WorkspaceToolsController tools;
+    private Node toolsView;
+    private Consumer<WorkspaceToolsController> connectTools;
+    private Runnable onClean;
+    private TrafficPainter road;
+
+    @FXML private HBox playbackHeader;
+    @FXML private CheckBox workspaceToggle;
     @FXML private Label timelineTitle;
     @FXML private Label noteLabel;
     @FXML private Label timeLabel;
@@ -49,6 +70,11 @@ public class PlaybackBarController {
     @FXML private void initialize() {
         noteLabel.setText("Press Play to run the " + T12Demo.NAME + " traffic demo.");
         cycleTrack.getChildren().add(timeline);
+        // Moves into the wide gaps of the header, so that long notes keep their room.
+        HBox.setMargin(workspaceToggle, new Insets(0, -23, 0, -62));
+        workspaceToggle.setTooltip(new Tooltip("Replay, mark and follow the traffic (Ctrl+3)"));
+        workspaceToggle.focusTraversableProperty().bind(workspaceToggle.selectedProperty());
+        workspaceToggle.selectedProperty().addListener((property, was, on) -> showWorkspace(on));
     }
 
     private static String title(CycleMode mode) {
@@ -67,8 +93,63 @@ public class PlaybackBarController {
         } + " Changing it goes back to the start.";
     }
 
-    void connect(TrafficDemo demo) {
+    /**
+     * @param host receives the clicks on the viewport
+     * @param onClean called when the answer of {@link #cleanView} may have changed
+     */
+    void connect(TrafficDemo demo, ViewportPane viewport, Node host, Runnable onClean) {
         this.demo = demo;
+        this.onClean = onClean;
+        connectTools = tools -> tools.connect(demo, viewport, host, onClean);
+    }
+
+    /** @param road what the traffic on screen is drawn with, or null while there is none */
+    void setRoad(TrafficPainter road) {
+        this.road = road;
+        if (tools != null) tools.use(workspaceToggle.isSelected() ? road : null);
+    }
+
+    /** Whether the status sidebar should make way for the traffic. */
+    boolean cleanView() {
+        return tools != null && workspaceToggle.isSelected() && tools.isClean();
+    }
+
+    /** For the keyboard shortcut. Does nothing while the card is not in use. */
+    void toggleWorkspace() {
+        if (!workspaceToggle.isDisabled()) workspaceToggle.fire();
+    }
+
+    /** The tools take the place of the title, the note and the timeline. Everything else stays where it is. */
+    private void showWorkspace(boolean on) {
+        if (on && tools == null) loadTools();
+        Node focused = toolsView.getScene() == null ? null : toolsView.getScene().getFocusOwner();
+        if (!on && (DashboardController.isInside(focused, toolsView)
+                || DashboardController.isInside(focused, tools.historyRow()))) workspaceToggle.requestFocus();
+        for (Node node : List.of(timelineTitle, noteLabel, timeline)) show(node, !on);
+        for (Node node : List.of(toolsView, tools.historyRow())) show(node, on);
+        cycleTrack.getStyleClass().remove(WITH_HISTORY);
+        if (on) cycleTrack.getStyleClass().add(WITH_HISTORY);
+        else if (demo.isSeeking()) demo.pause(); // nothing would show that it is on its way
+        tools.use(on ? road : null);
+        onClean.run();
+    }
+
+    private static void show(Node node, boolean shown) {
+        node.setVisible(shown);
+        node.setManaged(shown);
+    }
+
+    private void loadTools() {
+        try {
+            var loader = new FXMLLoader(AtlasApp.resource("workspace-tools.fxml"));
+            toolsView = loader.load();
+            tools = loader.getController();
+        } catch (IOException e) {
+            throw new UncheckedIOException("The workspace tools did not load", e);
+        }
+        connectTools.accept(tools);
+        playbackHeader.getChildren().add(0, toolsView);
+        cycleTrack.getChildren().add(tools.historyRow());
     }
 
     /**
@@ -86,6 +167,7 @@ public class PlaybackBarController {
         noteLabel.setText("Demo traffic is simulated, not measured.");
         for (Button button : new Button[] {restartButton, stepButton, nextPhaseButton, speedButton})
             button.setDisable(false);
+        workspaceToggle.setDisable(false);
     }
 
     /**
@@ -141,6 +223,7 @@ public class PlaybackBarController {
         });
         speedButton.setText("Speed   " + playback.speed() + "x");
         speedButton.setAccessibleText("Playback speed, " + playback.speed() + "x");
+        if (workspaceToggle.isSelected()) tools.show();
     }
 
     /** The phase, how far the plan is, what has come on top of it and who found no room on the road. */
