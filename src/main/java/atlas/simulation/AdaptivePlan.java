@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.stream.IntStream;
 
 /**
  * A plan made for one cycle from the queues at its start and the speeds measured during the cycle before,
@@ -52,22 +53,34 @@ public record AdaptivePlan(CyclePlan plan, ScoringMode mode, List<String> fallba
     static AdaptivePlan of(List<SignalGroup> phases, List<PhaseLane> lanes, List<LaneQueue> queues,
             List<LaneCoverage> measured, ScoringConfig scoring, TimingConfig timing) {
         boolean hasPreviousCycle = !measured.isEmpty();
-        List<TrafficObservation> observations = new ArrayList<>();
-        for (int i = 0; i < lanes.size(); i++)
-            observations.add(new TrafficObservation(lanes.get(i).label(), queues.get(i).total(),
-                    hasPreviousCycle ? measured.get(i).speed().speed() : OptionalDouble.empty()));
         // All at once, so that one missing speed makes every lane of every phase fall back.
-        var result = SpeedDeficitScorer.score(observations, scoring, hasPreviousCycle);
+        var result = SpeedDeficitScorer.score(observations(lanes, queues, measured), scoring, hasPreviousCycle);
 
         List<Lane> scored = new ArrayList<>();
         for (int i = 0; i < lanes.size(); i++)
             scored.add(new Lane(lanes.get(i), queues.get(i).onRoad(), queues.get(i).outside(),
                     hasPreviousCycle ? Optional.of(measured.get(i).speed()) : Optional.empty(),
                     result.phases().get(i).score()));
-        List<ScoredPhase> scores = phases.stream().map(phase -> new ScoredPhase(phase.label(),
-                combined(scored.stream().filter(lane -> lane.lane().phase().equals(phase))
-                        .mapToDouble(Lane::score).toArray()))).toList();
-        return new AdaptivePlan(CyclePlan.from(scores, timing), result.mode(), result.fallbackReasons(), scored);
+        return new AdaptivePlan(CyclePlan.from(phaseScores(phases, lanes, result.phases()), timing), result.mode(),
+                result.fallbackReasons(), scored);
+    }
+
+    /** What is known about each lane. The parameters are those of {@link #of}. */
+    static List<TrafficObservation> observations(List<PhaseLane> lanes, List<LaneQueue> queues,
+            List<LaneCoverage> measured) {
+        List<TrafficObservation> observations = new ArrayList<>();
+        for (int i = 0; i < lanes.size(); i++)
+            observations.add(new TrafficObservation(lanes.get(i).label(), queues.get(i).total(),
+                    measured.isEmpty() ? OptionalDouble.empty() : measured.get(i).speed().speed()));
+        return observations;
+    }
+
+    /** @param laneScores one for each lane */
+    static List<ScoredPhase> phaseScores(List<SignalGroup> phases, List<PhaseLane> lanes,
+            List<ScoredPhase> laneScores) {
+        return phases.stream().map(phase -> new ScoredPhase(phase.label(),
+                combined(IntStream.range(0, lanes.size()).filter(i -> lanes.get(i).phase().equals(phase))
+                        .mapToDouble(i -> laneScores.get(i).score()).toArray()))).toList();
     }
 
     /** 0.7 of the highest score and 0.3 of the mean, written so that a single lane keeps its exact score. */

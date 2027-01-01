@@ -17,7 +17,7 @@ import java.util.stream.IntStream;
  * Draws the vehicles of one arm one by one, always in the same order. Each arm has random numbers of its
  * own, so what is drawn depends neither on the other arms nor on when it is asked for.
  */
-final class ArmArrivals {
+final class ArmArrivals implements DemandSchedule.Source {
     private static final int IDS_PER_ARM = 100_000;
     /** How much drivers differ from what is typical for their type, up and down. */
     private static final double SPEED_SPREAD = 0.06;
@@ -51,8 +51,7 @@ final class ArmArrivals {
                 + approach.ordinal()).nextLong());
     }
 
-    /** The next vehicle, in the order of arrival, or null if there will be no more. */
-    Trip next() {
+    @Override public Trip next() {
         if (count < demand.arm(approach).queue()) return trip(0);
         double highest = demand.highestRate(approach);
         if (highest == 0) return null;

@@ -44,6 +44,12 @@ record DemandSchedule(List<Trip> trips) {
         }
     }
 
+    /** Gives the vehicles of one arm one by one. */
+    interface Source {
+        /** The next vehicle, in the order of arrival, or null if there will be no more. */
+        Trip next();
+    }
+
     DemandSchedule {
         trips = List.copyOf(trips);
     }

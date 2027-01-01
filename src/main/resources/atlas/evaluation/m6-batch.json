@@ -1,0 +1,50 @@
+{
+  "formatVersion": 1,
+  "road": "STANDARD_URBAN",
+  "phases": "SEQUENTIAL",
+  "vehicles": "CITY_STREETS",
+  "observationSeconds": 900,
+  "deadlineSeconds": 1800,
+  "seeds": [54, 55, 56, 57, 58],
+  "scenarios": [
+    {
+      "name": "balanced",
+      "arms": {
+        "north": {"queue": 6, "startVehiclesPerHour": 360, "endVehiclesPerHour": 360},
+        "east": {"queue": 6, "startVehiclesPerHour": 360, "endVehiclesPerHour": 360},
+        "south": {"queue": 6, "startVehiclesPerHour": 360, "endVehiclesPerHour": 360},
+        "west": {"queue": 6, "startVehiclesPerHour": 360, "endVehiclesPerHour": 360}
+      }
+    },
+    {
+      "name": "directional",
+      "arms": {
+        "north": {"queue": 10, "startVehiclesPerHour": 600, "endVehiclesPerHour": 600},
+        "east": {"queue": 3, "startVehiclesPerHour": 180, "endVehiclesPerHour": 180},
+        "south": {"queue": 10, "startVehiclesPerHour": 600, "endVehiclesPerHour": 600},
+        "west": {"queue": 3, "startVehiclesPerHour": 180, "endVehiclesPerHour": 180}
+      }
+    },
+    {
+      "name": "surge",
+      "arms": {
+        "north": {"queue": 6, "startVehiclesPerHour": 360, "endVehiclesPerHour": 360},
+        "east": {"queue": 6, "startVehiclesPerHour": 360, "endVehiclesPerHour": 360},
+        "south": {"queue": 6, "startVehiclesPerHour": 360, "endVehiclesPerHour": 360},
+        "west": {"queue": 6, "startVehiclesPerHour": 360, "endVehiclesPerHour": 360}
+      },
+      "surge": {"fromSeconds": 40, "toSeconds": 100, "extraPercent": 200}
+    }
+  ],
+  "controllers": [
+    {"id": "fixed", "method": "FIXED"},
+    {"id": "historical", "method": "HISTORICAL"},
+    {"id": "d03-a000", "method": "D03", "alpha": 0},
+    {"id": "d03-a025", "method": "D03", "alpha": 0.25},
+    {"id": "d03-a050", "method": "D03", "alpha": 0.5},
+    {"id": "d03-a075", "method": "D03", "alpha": 0.75},
+    {"id": "d03-a100", "method": "D03", "alpha": 1.0},
+    {"id": "d03-a050-loss020", "method": "D03", "alpha": 0.5, "speedLossPercent": 20},
+    {"id": "d03-a050-loss100", "method": "D03", "alpha": 0.5, "speedLossPercent": 100}
+  ]
+}

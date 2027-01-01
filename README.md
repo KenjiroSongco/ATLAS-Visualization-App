@@ -3,11 +3,13 @@
 ## Project Overview
 ATLAS (Advancing Traffic Lights Algorithm System) is an intelligent, algorithm-driven traffic light simulator designed to improve urban road management. Motivated by the severe traffic congestion and road safety issues in major urban centers like Metro Manila, it explores replacing static traffic timers with green times calculated from traffic measurements.
 
-ATLAS calculates a "Priority Score" for each phase from its vehicle queue length and average speed, then divides a fixed cycle's green time according to those scores. The aim is to reduce waiting time. That benefit has not been measured: ATLAS is a research prototype, its scoring model is experimental, and it does not control real signals.
+ATLAS calculates a "Priority Score" for each phase from its vehicle queue length and average speed, then divides a fixed cycle's green time according to those scores. The aim is to reduce waiting time. ATLAS is a research prototype with an experimental scoring model. It does not control real signals.
 
 ## Current status
 
 The CLI calculates timing plans. The desktop app opens on a navigable Standard Urban intersection. Press **Play** to run the T12 demo with passenger cars, working signals and a 120-second timeline.
+
+The [M6 synthetic experiment](docs/M6-Handoff.md) missed the 20% reduction target. Across 6,161 matched vehicles, mean wait was 44.08 s with fixed timing and 46.48 s with default D03. Only the directional profile improved on average.
 
 | Area | Status |
 |---|---|
@@ -25,7 +27,7 @@ The CLI calculates timing plans. The desktop app opens on a navigable Standard U
 | Workspace: replay, marks, selecting and following vehicles | Implemented (M5.9) |
 | [Stabilization and M6 handoff](docs/M510-Handoff.md) | Windows verification and known limitations (M5.10) |
 | Measurement inputs in the Control Panel | Not implemented |
-| JSON scenario files | Deferred to M6 |
+| [Headless waiting-time evaluation](docs/M6-Handoff.md) | JSON scenario batches, paired comparisons and CSV exports (M6) |
 
 ## Build and run
 
@@ -47,6 +49,10 @@ java -cp target/classes atlas.cli.AtlasCLI
 ~~~
 
 The CLI does not use JavaFX.
+
+**Waiting-time experiment**
+
+Follow the [M6 instructions](docs/M6-Handoff.md#reproduce-the-experiment) to run the [example batch](src/main/resources/atlas/evaluation/m6-batch.json) without a display. The evaluator takes a JSON file and an output directory. The interactive CLI and desktop app keep their existing inputs.
 
 ## Using the desktop app
 
@@ -208,7 +214,7 @@ For each round, distribute the remaining green budget in proportion to active sc
 
 ### Traffic scoring (D03, experimental)
 
-Traffic mode uses the Multiplicative Speed-Deficit Model. It has **not** been validated against field data, and this simulator has no measured wait-time benefit yet.
+Traffic mode uses the Multiplicative Speed-Deficit Model. It has **not** been validated against field data. See the [M6 comparison](docs/M6-Handoff.md) for measurements in simulation.
 
     D = 1 - min(V, V_ref) / V_ref
     P = Q * (1 + alpha * D)
@@ -254,7 +260,7 @@ The query covers one cycle and never wraps. `atlas.simulation` starts a new plan
 
 - **Demo clearance (O-01, approved 2026-12-31).** The T12 demo shows yellow for the first three seconds of each five-second clearance, followed by two seconds of all-red. This leaves the allocator and cycle length unchanged. For example, North shows green from 0 up to 42.5 s, yellow until 45.5 s, then all approaches show red until East starts at 47.5 s. These are demonstration settings only.
 
-- **D07 (input format): accepted.** Interactive console prompts are the primary input format, covering traffic measurements and explicit priority scores. JSON scenario files are deferred to M6.
+- **D07 (input format): accepted.** Interactive console prompts remain the primary input for measurements and explicit priority scores. The M6 evaluator reads JSON scenario files.
 - **D03 (scoring model): accepted 2026-12-29 as experimental.** Implemented in M4. It replaces the original formula in the CLI.
 - **M4 choices (2026-12-29):** typed speeds count as previous-cycle averages; sample aggregation and coverage are API only; scoring defaults are viewable, not editable; fractional cycles are rejected only by `expectedSamples`; speed is prompted even for empty queues.
 - **M5.7 choices:** the adaptive mode scores lanes with the unchanged D03 defaults and combines them 0.7 / 0.3 per phase. The weights are design choices and have not been validated. [The M5.7 handoff](docs/M57-Handoff.md) lists the measurement rules.
@@ -268,7 +274,8 @@ The query covers one cycle and never wraps. `atlas.simulation` starts a new plan
 | `atlas` | Scoring, allocation, cycle plan and cycle state | nothing else in the project |
 | `atlas.cli` | Console interface | `atlas` |
 | `atlas.road` | Intersection geometry in metres, with east and south positive | nothing else in the project |
-| `atlas.simulation` | Demos, scenario validation, vehicle mixes, seeded demand, signals, playback, motion, lane measurements, adaptive plans and run analytics | `atlas`, `atlas.road` |
+| `atlas.simulation` | Demos, scenario validation, vehicle mixes, seeded demand, signals, playback, motion, lane measurements, adaptive plans and run analytics | `atlas`, `atlas.road`, `atlas.baseline` for evaluation only |
+| `atlas.evaluation` | Headless experiment runner, matched comparisons and CSV exports | `atlas.simulation`, `atlas.road`, Gson |
 | `atlas.ui` and `atlas.ui.viewport` | Dashboard, playback clock, camera, Canvas painters and navigation | `atlas`, `atlas.road`, `atlas.simulation` |
 | `atlas.baseline` | Historical formula, for comparison only | `atlas` |
 
@@ -325,9 +332,8 @@ The legacy test package preserves the M1 calculation and its test-only Phase. Th
 
 **Research**
 
-- D03 is experimental and has not been validated against field data. No waiting-time reduction has been measured or proven.
-- T12 and the advanced demo each cover one cycle of simulated passenger traffic. Applied roads can repeat or adapt their cycle, but all measurements come from ideal simulated sensors. There is no live traffic input.
-- The adaptive mode has not been compared with fixed timing. It shows how plans follow measurements, not that they reduce waiting.
+- D03 is experimental. The [M6 experiment](docs/M6-Handoff.md) uses synthetic traffic at one intersection. A real-world waiting-time benefit remains unproven.
+- T12 and the advanced demo each cover one cycle of simulated passenger traffic. Applied roads in the desktop app use ideal simulated sensors. Only the evaluator simulates lost speed samples. There is no live traffic input.
 - Analytics Studio describes one simulated run at a time. It does not compare runs or export its values.
 
 **Desktop app**

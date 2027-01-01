@@ -47,7 +47,7 @@ final class ScenarioTraffic implements JunctionTraffic {
     private static final class Arm {
         final double crosswalkNear;
         final List<List<ScenarioCar>> inbound = new ArrayList<>();
-        final ArmArrivals arrivals;
+        final DemandSchedule.Source arrivals;
         /** The next one to arrive, or null if there are no more. */
         Trip next;
         /** Those who have arrived but found no room on the road yet, in the order of arrival. */
@@ -57,7 +57,7 @@ final class ScenarioTraffic implements JunctionTraffic {
         /** Where traffic beyond the view has come to a stand, or infinity. */
         double blockedAt = Double.POSITIVE_INFINITY;
 
-        Arm(RoadGeometry geometry, Approach approach, ArmArrivals arrivals) {
+        Arm(RoadGeometry geometry, Approach approach, DemandSchedule.Source arrivals) {
             this.arrivals = arrivals;
             next = arrivals.next();
             crosswalkNear = geometry.arm(approach).crosswalkNear();
@@ -81,7 +81,7 @@ final class ScenarioTraffic implements JunctionTraffic {
     private final TrafficLedger ledger = new TrafficLedger();
 
     /** @param arrivals nothing drawn from them yet, one for every approach in order */
-    ScenarioTraffic(RoadGeometry geometry, List<ArmArrivals> arrivals) {
+    ScenarioTraffic(RoadGeometry geometry, List<? extends DemandSchedule.Source> arrivals) {
         this.geometry = geometry;
         for (Approach approach : Approach.values())
             arms.put(approach, new Arm(geometry, approach, arrivals.get(approach.ordinal())));

@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalDouble;
+import java.util.function.Consumer;
 
 /**
  * Keeps the books on all vehicles of one run. It only watches: nothing in the simulation reads it.
@@ -89,6 +90,7 @@ final class TrafficLedger {
     private final Map<Integer, Entry> unfinished = new LinkedHashMap<>();
     private final List<Entry> onRoad = new ArrayList<>();
     private final Deque<VehicleTrip> recent = new ArrayDeque<>();
+    private Consumer<VehicleTrip> completions = trip -> {};
     /** The end of the last whole step, in seconds since the start of the run. */
     private double time;
 
@@ -207,6 +209,12 @@ final class TrafficLedger {
         recent.add(trip);
         if (recent.size() > TripSample.MOST_TRIPS) recent.remove();
         sample = null;
+        completions.accept(trip);
+    }
+
+    /** Whom to tell about every vehicle that finishes from now on, as only the latest are kept here. */
+    void onCompletion(Consumer<VehicleTrip> completions) {
+        this.completions = completions;
     }
 
     private long nanos() {
