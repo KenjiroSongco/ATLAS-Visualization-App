@@ -3,11 +3,13 @@ package atlas.simulation;
 import atlas.CyclePlan;
 import atlas.road.IntersectionGeometry;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Supplier;
 
 /**
- * Plays one cycle of signals and traffic from start to end, without repeating it. It has no clock of its
- * own: whoever shows it reports how much real time has passed.
+ * Plays one cycle of signals and traffic from start to end. In the other {@link CycleMode modes} it plays
+ * cycle after cycle and is never complete. It has no clock of its own: whoever shows it reports how much
+ * real time has passed.
  */
 public final class DemoPlayback {
     public enum State { PAUSED, PLAYING, COMPLETE }
@@ -50,26 +52,52 @@ public final class DemoPlayback {
         return run.nanos();
     }
 
-    /** The time that has really passed in the simulation, including any overrun. */
+    /** The time that has really passed in the simulation, including any overrun and all earlier cycles. */
     public double seconds() {
         return (double) run.nanos() / TrafficSimulation.NANOS_PER_SECOND;
     }
 
+    /** The current cycle, counting from 0. */
+    public int cycleIndex() {
+        return run.cycleIndex();
+    }
+
+    /** The time that has really passed since the current cycle began, including any overrun. */
+    public double cycleSeconds() {
+        return (double) run.cycleNanos() / TrafficSimulation.NANOS_PER_SECOND;
+    }
+
+    /** How long the cycle before the current one took, if there was one. */
+    public Optional<CompletedCycle> previousCycle() {
+        return run.previousCycle();
+    }
+
+    /** What the current plan is based on. Only present in the adaptive mode. */
+    public Optional<AdaptivePlan> adaptivePlan() {
+        return run.adaptivePlan();
+    }
+
+    /** What has been measured in the current cycle so far, for the next plan. Empty for a single cycle. */
+    public List<LaneCoverage> coverage() {
+        return run.coverage();
+    }
+
+    /** The plan of the current cycle. */
     public CyclePlan plan() {
         return run.plan();
     }
 
-    /** How far the plan has got. The same as seconds() until a clearance is held. */
+    /** How far the plan has got. The same as cycleSeconds() until a clearance is held. */
     public double planSeconds() {
         return run.planSeconds();
     }
 
-    /** How much longer than planned the clearance of each phase has lasted so far. */
+    /** How much longer than planned the clearance of each phase of this cycle has lasted so far. */
     public List<Double> overruns() {
         return run.overruns();
     }
 
-    /** The sum of all overruns so far. The plan's own cycle never includes it. */
+    /** The sum of all overruns of this cycle so far. The plan's own cycle never includes it. */
     public double overrunSeconds() {
         return run.overruns().stream().mapToDouble(Double::doubleValue).sum();
     }
@@ -126,7 +154,7 @@ public final class DemoPlayback {
         completeAtEnd();
     }
 
-    /** Pauses and moves on to the next green, or to the end of the cycle after the last one. */
+    /** Pauses and moves on to the next green, or to the end of a single cycle after the last one. */
     public void nextPhase() {
         pause();
         run.advanceToNextPhase();

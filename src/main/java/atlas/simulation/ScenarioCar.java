@@ -20,6 +20,8 @@ final class ScenarioCar extends Car {
     boolean cleared;
     /** The speed chosen for the current step, before anyone has moved. */
     double chosenSpeed;
+    /** For how many steps without a break it has been slow enough to count as queued. */
+    int slowSteps;
 
     ScenarioCar(Trip trip, ConnectionPath path) {
         super(trip.id(), trip.arrival(), trip.type().length(), trip.type().width(), trip.topSpeed(),
@@ -47,6 +49,22 @@ final class ScenarioCar extends Car {
 
     boolean pastStopLine() {
         return front > path.stopLinePosition();
+    }
+
+    /** Whether the sensors of its inbound lane can see it. */
+    boolean detected() {
+        double distance = path.stopLinePosition() - front;
+        return distance >= 0 && distance <= SpeedSensors.RANGE;
+    }
+
+    /** Whether it has been at most as fast as a queue moves for long enough. */
+    boolean queued() {
+        return slowSteps >= LaneQueue.LEAST_STEPS;
+    }
+
+    /** Counts the step that it has just moved. */
+    void timeQueueing() {
+        slowSteps = speed <= LaneQueue.MOST_SPEED ? slowSteps + 1 : 0;
     }
 
     /** Distances from the intersection centre along the exit arm. */

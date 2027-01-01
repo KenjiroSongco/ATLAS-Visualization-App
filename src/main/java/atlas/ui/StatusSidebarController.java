@@ -3,6 +3,8 @@ package atlas.ui;
 import atlas.CyclePlan;
 import atlas.PhaseInterval;
 import atlas.ScoringConfig;
+import atlas.ScoringMode;
+import atlas.simulation.AdaptivePlan;
 import atlas.simulation.DemoPlayback;
 import atlas.simulation.SignalStatus;
 import java.math.BigDecimal;
@@ -16,11 +18,13 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 
 /**
  * Fills the scoring card from the real defaults, and the phase, allocation and summary cards from the
  * plan that is playing. If the plan was derived from the cars that are waiting, the queues are shown and
- * the scoring card says so. Otherwise the queues stay blank.
+ * the scoring card says so. Otherwise the queues stay blank. An adaptive plan has a card of its own for
+ * what was measured. All that belongs to a plan is written once, when its cycle begins.
  */
 public class StatusSidebarController {
     private static final int NAME_COLUMN = 0;
@@ -31,6 +35,12 @@ public class StatusSidebarController {
     private static final int USUAL_PHASES = 4;
 
     private final DoubleProperty progress = new SimpleDoubleProperty();
+    /** Who of the initial queue the scores count, or null if they do not count anyone. */
+    private String counted;
+    /** What the cards show now. */
+    private CyclePlan plan;
+    private int cycle;
+    private MeasuredInputs measuredInputs;
 
     @FXML private Label phaseStatusLabel;
     @FXML private Label countdownLabel;
@@ -49,20 +59,40 @@ public class StatusSidebarController {
     @FXML private Node allocationCard;
     @FXML private Node scoringCard;
     @FXML private Node cycleSummaryCard;
+    @FXML private Node measuredCard;
+    @FXML private Label basisLabel;
+    @FXML private Label windowLabel;
+    @FXML private VBox laneMeasurements;
 
     @FXML private void initialize() {
+        measuredInputs = new MeasuredInputs(basisLabel, windowLabel, laneMeasurements);
         showScoring(null);
         phaseProgress.maxWidthProperty().bind(phaseTrack.widthProperty().multiply(progress));
     }
 
-    /** The D03 settings, or that the scores only count who waits and could go at the start. */
-    private void showScoring(String counted) {
-        boolean queueOnly = counted != null;
-        scoringTitleLabel.setText(queueOnly ? "Queue-only demand" : "D03  /  Experimental");
-        referenceSpeedNameLabel.setText(queueOnly ? "Initial queue" : "Reference speed");
-        referenceSpeedLabel.setText(queueOnly ? counted : referenceSpeed(ScoringConfig.DEFAULT));
-        sensitivityNameLabel.setText(queueOnly ? "Measured speed" : "Sensitivity (alpha)");
-        sensitivityLabel.setText(queueOnly ? "Not used" : sensitivity(ScoringConfig.DEFAULT));
+    /**
+     * The D03 settings, or that the scores only count who waits and could go: at the very start, or as
+     * the cycle began because speeds are missing.
+     */
+    private void showScoring(AdaptivePlan adaptive) {
+        if (adaptive != null && adaptive.mode() == ScoringMode.QUEUE_ONLY_FALLBACK) {
+            boolean first = adaptive.lanes().getFirst().speed().isEmpty();
+            showScoring("Queue-only fallback", "Measured speed", "Not used",
+                    "Reason", first ? "First cycle" : "Speed missing");
+        } else if (adaptive == null && counted != null) {
+            showScoring("Queue-only demand", "Initial queue", counted, "Measured speed", "Not used");
+        } else {
+            showScoring("D03  /  Experimental", "Reference speed", referenceSpeed(ScoringConfig.DEFAULT),
+                    "Sensitivity (alpha)", sensitivity(ScoringConfig.DEFAULT));
+        }
+    }
+
+    private void showScoring(String title, String firstName, String first, String secondName, String second) {
+        scoringTitleLabel.setText(title);
+        referenceSpeedNameLabel.setText(firstName);
+        referenceSpeedLabel.setText(first);
+        sensitivityNameLabel.setText(secondName);
+        sensitivityLabel.setText(second);
     }
 
     /** Analytics Studio swaps the allocation and scoring cards for the cycle summary. */
@@ -77,22 +107,46 @@ public class StatusSidebarController {
         card.setManaged(shown);
     }
 
-    /** @param counted who of the initial queue the scores count, such as "Eligible cars", or null if they do not */
-    void showPlan(CyclePlan plan, String counted) {
-        boolean scoresAreQueues = counted != null;
-        showScoring(counted);
+    /**
+     * Call whenever something else is run.
+     *
+     * @param counted who of the initial queue the scores count, such as "Eligible cars", or null if they do not
+     */
+    void open(DemoPlayback playback, String counted) {
+        this.counted = counted;
+        showPlan(playback);
+    }
+
+    /** Everything that stays the same until the next cycle begins. */
+    private void showPlan(DemoPlayback playback) {
+        plan = playback.plan();
+        cycle = playback.cycleIndex();
+        AdaptivePlan adaptive = playback.adaptivePlan().orElse(null);
+        showScoring(adaptive);
+        show(measuredCard, adaptive != null);
+        if (adaptive != null) measuredInputs.show(adaptive, playback.previousCycle());
+
         List<PhaseInterval> phases = plan.intervals();
         showRows(phases.size());
         sizeColumns(phases.stream().anyMatch(phase -> phase.label().startsWith("Phase ")));
         for (int i = 0; i < phases.size(); i++) {
             PhaseInterval phase = phases.get(i);
+            String score = unrounded(phase.score(), 0);
             cell(NAME_COLUMN, i + 1).setText(phase.label());
-            cell(QUEUE_COLUMN, i + 1).setText(scoresAreQueues ? unrounded(phase.score(), 0) : "—");
-            cell(SCORE_COLUMN, i + 1).setText(unrounded(phase.score(), 0));
+            cell(QUEUE_COLUMN, i + 1).setText(adaptive != null ? String.valueOf(queue(adaptive, phase))
+                    : counted != null ? score : "—");
+            // Combined from several lanes, an adaptive score can have any number of digits.
+            cell(SCORE_COLUMN, i + 1).setText(adaptive != null ? oneDecimal(phase.score()) : score);
             cell(GREEN_COLUMN, i + 1).setText(oneDecimal(phase.greenSeconds()));
         }
         totalGreenLabel.setText(oneDecimal(plan.totalGreenSeconds()) + " s");
         totalClearanceLabel.setText(oneDecimal(plan.totalClearanceSeconds()) + " s");
+    }
+
+    /** Everyone who waits in a lane of the phase and could go, on the road or outside. */
+    private static int queue(AdaptivePlan plan, PhaseInterval phase) {
+        return plan.lanes().stream().filter(lane -> lane.lane().phase().label().equals(phase.label()))
+                .mapToInt(AdaptivePlan.Lane::queue).sum();
     }
 
     /** Gives the allocation table a row for each phase, and lower ones if there are more than usual. */
@@ -139,6 +193,8 @@ public class StatusSidebarController {
 
     /** While a clearance is held, counts up what comes on top of the plan. */
     void show(DemoPlayback playback) {
+        // A restart makes new plans too, so the first cycle is never mistaken for the one shown.
+        if (playback.plan() != plan || playback.cycleIndex() != cycle) showPlan(playback);
         SignalStatus status = playback.signal();
         boolean holding = playback.holding();
         phaseStatusLabel.setText(holding ? "All red, clearing" : phaseStatus(status));

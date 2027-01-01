@@ -1,6 +1,7 @@
 package atlas.ui;
 
 import atlas.simulation.AdvancedDemo;
+import atlas.simulation.CycleMode;
 import atlas.simulation.DemoPlayback;
 import atlas.simulation.DemoPlayback.State;
 import atlas.simulation.RoadScenario;
@@ -12,11 +13,19 @@ import atlas.simulation.T12Demo;
  * and says when there is something new to show.
  */
 final class TrafficDemo {
+    /**
+     * The most real time that one frame makes up for while cycles repeat. They never end, so after the
+     * computer has slept there would otherwise be hours to simulate before the window reacts again.
+     */
+    static final long LONGEST_FRAME = 250_000_000;
+
     private DemoPlayback playback = T12Demo.playback();
     private boolean advanced;
     /** The applied road that is run, or null for a demonstration. */
     private RoadScenario scenario;
-    private final PlaybackClock clock = new PlaybackClock(this::elapsed);
+    /** For applied roads. The demonstrations have a single cycle. */
+    private CycleMode mode = CycleMode.SINGLE;
+    private final PlaybackClock clock = new PlaybackClock(this::frame);
     private Runnable onChange = () -> {};
     private boolean windowShowing;
 
@@ -38,6 +47,11 @@ final class TrafficDemo {
         return scenario;
     }
 
+    /** What applied roads do when a cycle ends. */
+    CycleMode mode() {
+        return mode;
+    }
+
     /**
      * Changes to the start of the other demonstration, or from an applied road to a demonstration, which
      * waits for Play. The speed is kept.
@@ -55,9 +69,20 @@ final class TrafficDemo {
         if (!scenario.equals(this.scenario)) {
             advanced = false;
             this.scenario = scenario;
-            use(scenario.playback());
+            use(scenario.playback(mode));
         }
         playback.play();
+        changed();
+    }
+
+    /**
+     * Goes back to the start of the applied road in another mode, and waits for Play. The speed is kept.
+     * Does nothing if the mode is the same or a demonstration is run.
+     */
+    void setMode(CycleMode mode) {
+        if (mode == this.mode || scenario == null) return;
+        this.mode = mode;
+        use(scenario.playback(mode));
         changed();
     }
 
@@ -110,7 +135,13 @@ final class TrafficDemo {
         changed();
     }
 
-    /** Lets real time pass. Normally called by the clock. */
+    /** Lets the time since the last frame pass, but not all of a long gap while cycles repeat. */
+    void frame(long nanos) {
+        boolean repeats = scenario != null && mode != CycleMode.SINGLE;
+        elapsed(repeats ? Math.min(nanos, LONGEST_FRAME) : nanos);
+    }
+
+    /** Lets exactly this much real time pass. */
     void elapsed(long nanos) {
         playback.advance(nanos);
         changed();

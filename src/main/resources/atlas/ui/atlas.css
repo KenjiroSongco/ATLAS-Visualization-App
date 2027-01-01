@@ -310,6 +310,24 @@
 .field-name, .field-value {
     -fx-font-size: 16px;
 }
+/* Not in Figma: what an adaptive plan is based on. Below the other cards, so the sidebar scrolls. */
+.measured-card {
+    -fx-padding: 18px;
+    -fx-spacing: 10px;
+}
+.measured-lanes {
+    -fx-spacing: 12px;
+}
+.measured-note, .measured-lane, .measured-value {
+    -fx-font-size: 14px;
+}
+.measured-note, .measured-value {
+    -fx-text-fill: -atlas-muted;
+}
+.measured-lane {
+    -fx-font-family: "Inter SemiBold";
+    -fx-font-weight: bold;
+}
 
 /* Playback */
 .playback-area {
@@ -381,6 +399,12 @@
 }
 .speed {
     -fx-pref-width: 122px;
+}
+/* Not in Figma: only for applied roads */
+.cycle-modes {
+    -fx-alignment: center-left;
+    -fx-spacing: 4px;
+    -fx-padding: 0 0 0 10px;
 }
 
 /* Main column: the viewport and sidebar, with Analytics Studio below them */
@@ -761,6 +785,28 @@
 .compact .speed {
     -fx-pref-width: 104px;
 }
+/* The other buttons make room for the cycle modes, so that all fit in the smallest window. */
+.compact .with-cycles {
+    -fx-spacing: 6px;
+}
+.compact .with-cycles > .cycle-modes {
+    -fx-padding: 0 0 0 4px;
+}
+.compact .with-cycles > .restart {
+    -fx-pref-width: 72px;
+}
+.compact .with-cycles > .play {
+    -fx-pref-width: 84px;
+}
+.compact .with-cycles > .step {
+    -fx-pref-width: 54px;
+}
+.compact .with-cycles > .next-phase {
+    -fx-pref-width: 96px;
+}
+.compact .with-cycles > .speed {
+    -fx-pref-width: 88px;
+}
 
 .compact .status-sidebar {
     -fx-min-width: 272px;
@@ -831,6 +877,16 @@
 }
 .compact .field-name, .compact .field-value {
     -fx-font-size: 14px;
+}
+.compact .measured-card {
+    -fx-padding: 10px 14px 10px 14px;
+    -fx-spacing: 6px;
+}
+.compact .measured-lanes {
+    -fx-spacing: 8px;
+}
+.compact .measured-note, .compact .measured-lane, .compact .measured-value {
+    -fx-font-size: 13px;
 }
 .compact .summary-card {
     -fx-padding: 10px 14px 10px 14px;

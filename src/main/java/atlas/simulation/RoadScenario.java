@@ -50,7 +50,17 @@ public record RoadScenario(RoadLayout road, List<SignalGroup> phases, VehicleMix
 
     /** A new playback of one cycle, paused at the start. All of them show the same traffic. */
     public DemoPlayback playback() {
-        return new DemoPlayback(new ScenarioRuns(this));
+        return playback(CycleMode.SINGLE);
+    }
+
+    /** A new playback, paused at the start. Each mode always shows the same run. */
+    public DemoPlayback playback(CycleMode mode) {
+        ScenarioRuns runs = new ScenarioRuns(this);
+        return switch (mode) {
+            case SINGLE -> new DemoPlayback(runs);
+            case FIXED -> new DemoPlayback(runs::fixed);
+            case ADAPTIVE -> new DemoPlayback(runs::adaptive);
+        };
     }
 
     /** The movements that at least one lane permits, by arm and then from left to right. */

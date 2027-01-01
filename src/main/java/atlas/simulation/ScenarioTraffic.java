@@ -47,14 +47,19 @@ final class ScenarioTraffic implements JunctionTraffic {
     private static final class Arm {
         final double crosswalkNear;
         final List<List<ScenarioCar>> inbound = new ArrayList<>();
-        /** Those who are not on the road yet, in the order of arrival. */
+        final ArmArrivals arrivals;
+        /** The next one to arrive, or null if there are no more. */
+        Trip next;
+        /** Those who have arrived but found no room on the road yet, in the order of arrival. */
         final List<Queue<ScenarioCar>> outside = new ArrayList<>();
         /** Everyone committed to leave by each lane, from the moment the room is reserved. */
         final List<List<ScenarioCar>> outbound = new ArrayList<>();
         /** Where traffic beyond the view has come to a stand, or infinity. */
         double blockedAt = Double.POSITIVE_INFINITY;
 
-        Arm(RoadGeometry geometry, Approach approach) {
+        Arm(RoadGeometry geometry, Approach approach, ArmArrivals arrivals) {
+            this.arrivals = arrivals;
+            next = arrivals.next();
             crosswalkNear = geometry.arm(approach).crosswalkNear();
             for (int i = 0; i < geometry.layout().arm(approach).inboundLanes(); i++) {
                 inbound.add(new ArrayList<>());
@@ -65,20 +70,32 @@ final class ScenarioTraffic implements JunctionTraffic {
         }
     }
 
+    private final RoadGeometry geometry;
+    private final Map<Connection, ConnectionPath> paths = new HashMap<>();
     private final Map<Approach, Arm> arms = new EnumMap<>(Approach.class);
     /** Those on the road now. */
     private final List<ScenarioCar> cars = new ArrayList<>();
-    /** The time of the last step. */
-    private double now;
+    /** The end of the last step, in seconds since the start of the run. */
+    private double time;
 
-    /** @param trips every vehicle of the run, in the order of arrival on each arm */
-    ScenarioTraffic(RoadGeometry geometry, List<Trip> trips) {
-        for (Approach approach : Approach.values()) arms.put(approach, new Arm(geometry, approach));
-        Map<Connection, ConnectionPath> paths = new HashMap<>();
-        for (Trip trip : trips) {
-            var car = new ScenarioCar(trip, paths.computeIfAbsent(trip.connection(), geometry::path));
-            if (!trip.waitsAtStart() || !placeInQueue(car, trip.extraGap())) outside(car).add(car);
-        }
+    /** @param arrivals nothing drawn from them yet, one for every approach in order */
+    ScenarioTraffic(RoadGeometry geometry, List<ArmArrivals> arrivals) {
+        this.geometry = geometry;
+        for (Approach approach : Approach.values())
+            arms.put(approach, new Arm(geometry, approach, arrivals.get(approach.ordinal())));
+        for (Arm arm : arms.values())
+            while (arm.next != null && arm.next.waitsAtStart()) {
+                double extraGap = arm.next.extraGap();
+                ScenarioCar car = takeNext(arm);
+                car.slowSteps = LaneQueue.LEAST_STEPS;
+                if (!placeInQueue(car, extraGap)) outside(car).add(car);
+            }
+    }
+
+    private ScenarioCar takeNext(Arm arm) {
+        Trip trip = arm.next;
+        arm.next = arm.arrivals.next();
+        return new ScenarioCar(trip, paths.computeIfAbsent(trip.connection(), geometry::path));
     }
 
     /** Lines a vehicle up behind those that wait already, unless the lane is full. */
@@ -125,12 +142,44 @@ final class ScenarioTraffic implements JunctionTraffic {
     @Override public int waitingOutside() {
         int waiting = 0;
         for (Arm arm : arms.values())
-            for (Queue<ScenarioCar> lane : arm.outside)
-                for (ScenarioCar car : lane) {
-                    if (car.arrival > now) break;
-                    waiting++;
-                }
+            for (Queue<ScenarioCar> lane : arm.outside) waiting += lane.size();
         return waiting;
+    }
+
+    /** One inbound lane, front to back. Vehicles stay in it until they are clear of the junction. Unmodifiable. */
+    List<ScenarioCar> inbound(Approach approach, int lane) {
+        return Collections.unmodifiableList(arms.get(approach).inbound.get(lane));
+    }
+
+    /** Who waits in a lane now and could go if its phase were released. */
+    LaneQueue queue(PhaseLane lane) {
+        Arm arm = arms.get(lane.approach());
+        int onRoad = 0;
+        double end = -geometry.arm(lane.approach()).stopLineDistance();
+        for (ScenarioCar car : arm.inbound.get(lane.lane())) {
+            if (car.pastStopLine()) continue;
+            if (!car.detected() || !car.queued() || end - car.front > LaneQueue.MOST_GAP || !couldGo(car, lane))
+                return new LaneQueue(onRoad, 0);
+            onRoad++;
+            end = car.rear();
+        }
+        // Those outside are only known to be part of the queue if it reaches them.
+        if (onRoad == 0 || end - ENTRY > LaneQueue.MOST_GAP) return new LaneQueue(onRoad, 0);
+        int outside = 0;
+        for (ScenarioCar car : arm.outside.get(lane.lane())) {
+            if (!hasWaitedOutside(car) || !couldGo(car, lane)) break;
+            outside++;
+        }
+        return new LaneQueue(onRoad, outside);
+    }
+
+    /** As long as on the road, counted from its arrival. Those of the starting queue wait already. */
+    private boolean hasWaitedOutside(ScenarioCar car) {
+        return car.queued() || time - car.arrival >= LaneQueue.LEAST_STEPS * STEP;
+    }
+
+    private boolean couldGo(ScenarioCar car, PhaseLane lane) {
+        return lane.phase().serves(car.movement()) && hasReceivingSpace(car);
     }
 
     @Override public boolean junctionClear() {
@@ -144,19 +193,27 @@ final class ScenarioTraffic implements JunctionTraffic {
 
     /** Everyone first chooses a speed and then moves. */
     @Override public void step(double now, SignalStatus signal) {
-        this.now = now;
-        for (Arm arm : arms.values())
+        for (Arm arm : arms.values()) {
+            while (arm.next != null && arm.next.arrival() <= now) {
+                ScenarioCar car = takeNext(arm);
+                outside(car).add(car);
+            }
             for (int lane = 0; lane < arm.inbound.size(); lane++) admit(arm.outside.get(lane), arm.inbound.get(lane));
+        }
         for (ScenarioCar car : cars) chooseSpeed(car, signal);
-        for (ScenarioCar car : cars) ApproachTraffic.move(car, car.chosenSpeed);
+        for (ScenarioCar car : cars) {
+            ApproachTraffic.move(car, car.chosenSpeed);
+            car.timeQueueing();
+        }
         for (ScenarioCar car : cars) release(car);
         cars.removeIf(ScenarioTraffic::hasLeft);
+        time = now + STEP;
     }
 
     /** Lets the first one outside a lane in, once there is room for it to do so at a fair speed. */
     private void admit(Queue<ScenarioCar> outside, List<ScenarioCar> lane) {
         ScenarioCar car = outside.peek();
-        if (car == null || car.arrival > now) return;
+        if (car == null) return;
         double limit = Double.POSITIVE_INFINITY;
         if (!lane.isEmpty()) {
             ScenarioCar leader = lane.getLast();
