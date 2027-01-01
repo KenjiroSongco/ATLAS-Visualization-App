@@ -67,4 +67,29 @@ interface CycleRun {
     default List<LaneCoverage> coverage() {
         return List.of();
     }
+
+    /** What the traffic has done so far, if this run keeps a record of it. */
+    default Optional<TrafficAnalytics> analytics() {
+        return Optional.empty();
+    }
+
+    /** Some of the vehicles that have not finished. Empty if there is no record. */
+    default UnfinishedPage unfinished(int offset, int limit) {
+        return new UnfinishedPage(0, 0, offset, List.of());
+    }
+
+    /** The latest vehicles that have finished, oldest first. Empty if there is no record. */
+    default List<VehicleTrip> recentTrips() {
+        return List.of();
+    }
+
+    /** The latest events, oldest first. Empty if there is no record. */
+    default List<RunEvent> events() {
+        return List.of();
+    }
+
+    /** How the current plan came about, if this run keeps a record. */
+    default Optional<PlanExplanation> explanation() {
+        return Optional.empty();
+    }
 }

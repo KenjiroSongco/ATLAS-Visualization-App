@@ -21,7 +21,8 @@ The CLI calculates timing plans. The desktop app opens on a navigable Standard U
 | Shared lanes, protected turns, lane changes and extended clearance | Demonstration (M5.5) |
 | Road, signal, vehicle and demand editors with seeded playback | Implemented (M5.6) |
 | Fixed repeating and adaptive cycles for applied roads | Implemented (M5.7), experimental |
-| Analytics Studio values and measurement inputs | Not implemented |
+| Analytics Studio for applied roads | Implemented (M5.8) |
+| Measurement inputs in the Control Panel | Not implemented |
 | JSON scenario files | Deferred to M6 |
 
 ## Build and run
@@ -50,7 +51,7 @@ The CLI does not use JavaFX.
 The dashboard has a top bar, a simulation viewport, a status sidebar and a playback card. Two panels open and close independently:
 
 - **Control Panel** ("Controls" button) opens on the left and shows the scenario inputs.
-- **Analytics Studio** ("Analytics" button) opens along the bottom. While it is open, the sidebar shows a cycle summary instead of the phase allocation and scoring model cards.
+- **Analytics Studio** ("Analytics" button) opens along the bottom. It has values while an applied road runs. While it is open, the sidebar shows a cycle summary instead of the phase allocation and scoring model cards.
 
 Scroll the wheel over the road to zoom from 1× to 4×. The point under the pointer stays in place until the camera reaches a boundary. Drag with the primary mouse button while zoomed in. Double-click to reset. The view keeps its zoom and centre when you resize the window or toggle a panel. Tab to the intersection for keyboard navigation.
 
@@ -68,7 +69,7 @@ The opening view has two lanes in each direction. **Play** switches to a four-wa
 
 The allocator uses fixed T12 scores of 25, 10, 15 and 8. Seed 12 determines the illustrative initial queues and arrivals. The scores influence how many cars arrive on each arm. The demo does not infer scores from the moving cars or evaluate waiting-time reductions. At 120 seconds the lights remain red and the scene freezes, including any remaining queues.
 
-The sidebar shows the plan's scores and green durations. Queue measurements and Analytics Studio values remain blank. To see a signal change quickly, press **Restart**, then **Speed** until it reads **4x**, then **Play**. North turns yellow about 11 real seconds later.
+The sidebar shows the plan's scores and green durations. Queue measurements and Analytics Studio values remain blank in both demos. To see a signal change quickly, press **Restart**, then **Speed** until it reads **4x**, then **Play**. North turns yellow about 11 real seconds later.
 
 ### Try the advanced intersection
 
@@ -91,7 +92,7 @@ Open **Road layouts** on the top bar. Opening the editor pauses traffic. The cen
 4. On **Demand**, set the starting queue, arrival rates and turn percentages for each arm. Rates change linearly between the two hourly values. The surge adds a percentage during the chosen time window. Keep the same settings and seed to reproduce the traffic.
 5. Select **Apply changes**, then **Run applied road**. **Restart** returns to the beginning. Running the same paused scenario resumes it. Applying a changed configuration starts a new run when you select **Run applied road**.
 
-**Undo changes** restores the last applied configuration. Closing the editor keeps the draft for this session. The road editor shares space with Controls and Analytics. Their measurement fields remain inactive.
+**Undo changes** restores the last applied configuration. Closing the editor keeps the draft for this session. The road editor shares space with Controls and Analytics. The measurement fields in Controls remain inactive.
 
 Each vehicle starts in a lane that permits its route. Vehicles waiting outside a full approach enter as space becomes available. Unless you choose **Adaptive**, the initial eligible queues determine one timing plan, following the same grouping and clearance rules as the advanced demo. Lane changes are demonstrated in **Advanced demo**.
 
@@ -115,6 +116,22 @@ The adaptive mode works lane by lane:
 
 The phase table updates when a new cycle begins. The scoring card names the scoring mode. Scroll the sidebar to **Lane measurements** for the fallback reason, the measured cycle and each lane's queue, score, speed and sample coverage. This card stays available while Analytics Studio is open.
 
+### Inspect a run
+
+Open **Analytics** while an applied road is running, in any of the three modes. All values come from the simulated vehicles since the start of the run.
+
+| View | What it shows |
+|---|---|
+| Overview | The planned greens, throughput, and the vehicles of each approach. Generated = outside + on road + completed. Queued = outside + slow, which is not the eligible queue that a plan is scored from. |
+| Performance | Time spent outside, slow (5 km/h or less) and moving, without overlap. Standing still is part of slow. Travel time and delay of completed trips as mean, P50 and P95. |
+| Algorithm | For a phase you choose: the queue, speed, weight and score of each lane, how they make the phase score, and how the allocator's rounds and bounds lead to its green. |
+| Vehicles & sensors | Every unfinished vehicle, ten per page, including those outside. The speed samples of the current cycle in the repeating modes. |
+| Events | The latest 200 events, newest first: cycles, queue-only fallbacks and clearance overruns. |
+
+Delay is the travel time beyond what the same vehicle needs on the same path alone and without signals. Unfinished vehicles are left out of trip times, so a growing queue does not show up there. Means cover the whole run. P50 and P95 cover at most the latest 1,000 completed trips. The starting queue stands from the beginning, which does not count as a stop.
+
+During playback the open view refreshes about twice per simulated second. It refreshes at once when you pause, step, restart or choose something. These numbers describe one simulated run and do not compare timing methods.
+
 ### Keyboard
 
 | Keys | Action |
@@ -124,6 +141,7 @@ The phase table updates when a new cycle begins. The scoring card names the scor
 | + / −, arrow keys, 0 | Zoom, pan and reset while the intersection has focus |
 | Tab / Shift+Tab | Move to the next or previous available control |
 | Space | Activate the focused button |
+| Left / Right | Choose another analytics view, explained phase or cycle mode while its button has focus |
 | Arrow keys, Page Up / Page Down, Home / End | Scroll the focused scroll area |
 
 A blue ring marks the focused control while you use the keyboard. A panel's scroll area can be reached with Tab only while its content does not fit, and a closed or closing panel is skipped. If you close a panel while the focus is inside it, the focus returns to that panel's button.
@@ -141,7 +159,7 @@ The layout has three densities, chosen from the size of the window's content are
 | Control Panel width | 304 | 264 | 264 |
 | Analytics Studio height | 218 | 160 | 140, shrinking to 100 if needed |
 
-Both the width and the height must reach a density's limit. Changing density changes sizes and spacing only: nothing is scaled, and panel states, running animations and keyboard focus are kept. Regular and Compact are designed to show everything without scrolling. In Constrained, the panels and sidebar scroll when their content does not fit.
+Both the width and the height must reach a density's limit. Changing density changes sizes and spacing only: nothing is scaled, and panel states, running animations and keyboard focus are kept. Regular and Compact are designed to show everything without scrolling, except for lane measurements and the analytics views of applied roads. In Constrained, the panels and sidebar scroll when their content does not fit.
 
 The app opens with 1440×900 of content if the whole window fits on the primary screen, and maximized otherwise. The smallest window is 1024×528 including its frame, or the usable screen area if that is smaller.
 
@@ -218,6 +236,7 @@ The query covers one cycle and never wraps. `atlas.simulation` starts a new plan
 - **D03 (scoring model): accepted 2026-12-29 as experimental.** Implemented in M4. It replaces the original formula in the CLI.
 - **M4 choices (2026-12-29):** typed speeds count as previous-cycle averages; sample aggregation and coverage are API only; scoring defaults are viewable, not editable; fractional cycles are rejected only by `expectedSamples`; speed is prompted even for empty queues.
 - **M5.7 choices:** the adaptive mode scores lanes with the unchanged D03 defaults and combines them 0.7 / 0.3 per phase. The weights are design choices and have not been validated. [The M5.7 handoff](docs/M57-Handoff.md) lists the measurement rules.
+- **M5.8 choices:** analytics only record. Neither scores nor signals depend on them. [The M5.8 handoff](docs/M58-Handoff.md) lists the definitions.
 
 ## Architecture
 
@@ -226,7 +245,7 @@ The query covers one cycle and never wraps. `atlas.simulation` starts a new plan
 | `atlas` | Scoring, allocation, cycle plan and cycle state | nothing else in the project |
 | `atlas.cli` | Console interface | `atlas` |
 | `atlas.road` | Intersection geometry in metres, with east and south positive | nothing else in the project |
-| `atlas.simulation` | Demos, scenario validation, vehicle mixes, seeded demand, signals, playback, motion, lane measurements and adaptive plans | `atlas`, `atlas.road` |
+| `atlas.simulation` | Demos, scenario validation, vehicle mixes, seeded demand, signals, playback, motion, lane measurements, adaptive plans and run analytics | `atlas`, `atlas.road` |
 | `atlas.ui` and `atlas.ui.viewport` | Dashboard, playback clock, camera, Canvas painters and navigation | `atlas`, `atlas.road`, `atlas.simulation` |
 | `atlas.baseline` | Historical formula, for comparison only | `atlas` |
 
@@ -243,6 +262,8 @@ Both demos advance traffic in 1/64-second steps and interpolate positions betwee
 | `ControlPanelController`, `StatusSidebarController` | Control Panel's Hide button; sidebar cards |
 | `PlaybackBarController`, `TrafficDemo` | Playback buttons, cycle modes and timeline; the traffic that is running |
 | `MeasuredInputs` | Lane measurements behind an adaptive plan |
+| `AnalyticsController`, `AnalyticsText` | The five analytics views of applied roads; their wording, without JavaFX classes |
+| `AnalyticsTable`, `Pager` | Tables that keep their labels; paging through long lists |
 | `PanelState` | Which panels are open |
 | `PanelTransition`, `RevealPane` | The 250 ms panel animation, which can reverse midway |
 | `WindowPolicy` | Density, opening size and minimum window; uses no JavaFX classes |
@@ -267,7 +288,7 @@ GitHub Actions runs `mvn clean verify` on Ubuntu with Java 21 for pushes and pul
 
 Geometry and camera tests check alignment and navigation limits. Pixel tests cover road markings, scenery, signal placement and resize behavior. Navigation tests exercise the keyboard and mouse in the dashboard.
 
-Simulation tests check phase boundaries, replay at different speeds, queue discharge, braking, following distance and entry on green. Playback UI tests exercise the controls, timeline, signal lamps, cars, window visibility and camera retention. Multi-cycle tests check that traffic carries over, that runs repeat at any speed or frame rate, and the queue, sampling and fallback rules. The cycle mode UI tests save screenshots at three window sizes with each combination of panels.
+Simulation tests check phase boundaries, replay at different speeds, queue discharge, braking, following distance and entry on green. Playback UI tests exercise the controls, timeline, signal lamps, cars, window visibility and camera retention. Multi-cycle tests check that traffic carries over, that runs repeat at any speed or frame rate, and the queue, sampling and fallback rules. The cycle mode UI tests save screenshots at three window sizes with each combination of panels. Analytics tests recount a run from its vehicles. The Analytics Studio tests compare each view with that record, and check its refresh, keyboard access and fit at the same three sizes.
 
 - **No display needed:** package boundaries, panel state, density limits, window sizing, FXML files and their controllers, style classes, bundled fonts, and a check that no view contains an invented number.
 - **Graphical:** layout at 18 window sizes in all four panel states, the approved 1440×900 geometry, cut-off text, the system-font fallback, animation and reversal, resizing across densities during an animation, shortcuts, Tab order, focus and startup focus.
@@ -283,6 +304,7 @@ The legacy test package preserves the M1 calculation and its test-only Phase. Th
 - D03 is experimental and has not been validated against field data. No waiting-time reduction has been measured or proven.
 - T12 and the advanced demo each cover one cycle of simulated passenger traffic. Applied roads can repeat or adapt their cycle, but all measurements come from ideal simulated sensors. There is no live traffic input.
 - The adaptive mode has not been compared with fixed timing. It shows how plans follow measurements, not that they reduce waiting.
+- Analytics Studio describes one simulated run at a time. It does not compare runs or export its values.
 
 **Desktop app**
 

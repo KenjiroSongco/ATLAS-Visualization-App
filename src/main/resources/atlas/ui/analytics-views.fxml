@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox fx:id="analyticsViews" minHeight="0.0" minWidth="0.0" styleClass="analytics-views"
+      xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="atlas.ui.AnalyticsController">
+    <children>
+        <HBox styleClass="analytics-header">
+            <children>
+                <HBox fx:id="analyticsTabs" accessibleText="Analytics views" styleClass="analytics-tabs" />
+                <Region HBox.hgrow="ALWAYS" />
+                <Label fx:id="analyticsTime" minWidth="-Infinity" styleClass="dock-unit" text="—" />
+            </children>
+        </HBox>
+        <ScrollPane fx:id="overviewScroll" accessibleText="Overview" fitToHeight="true" fitToWidth="true" focusTraversable="false" styleClass="scroll-area, analytics-view" VBox.vgrow="ALWAYS">
+            <content>
+                <GridPane fx:id="overviewCards" styleClass="card-pair">
+                    <children>
+                        <VBox fx:id="greenCard" styleClass="card, analytics-card">
+                            <children>
+                                <HBox styleClass="dock-header">
+                                    <children>
+                                        <Label minWidth="-Infinity" styleClass="dock-title" text="Green time" />
+                                        <Region HBox.hgrow="ALWAYS" />
+                                        <Label fx:id="greenUnit" minWidth="-Infinity" styleClass="dock-unit" text="—" />
+                                    </children>
+                                </HBox>
+                                <VBox fx:id="greenRows" styleClass="green-rows" />
+                            </children>
+                        </VBox>
+                        <VBox fx:id="trafficCard" styleClass="card, analytics-card">
+                            <children>
+                                <HBox styleClass="dock-header">
+                                    <children>
+                                        <Label minWidth="-Infinity" styleClass="dock-title" text="Vehicles so far" />
+                                        <Region HBox.hgrow="ALWAYS" />
+                                        <Label fx:id="throughputLabel" minWidth="-Infinity" styleClass="dock-unit" text="—" />
+                                    </children>
+                                </HBox>
+                                <GridPane fx:id="trafficTable" styleClass="analytics-grid" />
+                                <Label fx:id="trafficNote" minHeight="-Infinity" styleClass="analytics-note" wrapText="true" />
+                            </children>
+                        </VBox>
+                    </children>
+                </GridPane>
+            </content>
+        </ScrollPane>
+        <ScrollPane fx:id="performanceScroll" accessibleText="Performance" fitToHeight="true" fitToWidth="true" focusTraversable="false" managed="false" styleClass="scroll-area, analytics-view" visible="false" VBox.vgrow="ALWAYS">
+            <content>
+                <GridPane fx:id="performanceCards" styleClass="card-pair">
+                    <children>
+                        <VBox styleClass="card, analytics-card">
+                            <children>
+                                <Label styleClass="dock-title" text="Time of all vehicles" />
+                                <GridPane fx:id="timeTable" styleClass="analytics-grid" />
+                                <Label fx:id="timeNote" minHeight="-Infinity" styleClass="analytics-note" wrapText="true" />
+                            </children>
+                        </VBox>
+                        <VBox styleClass="card, analytics-card">
+                            <children>
+                                <Label styleClass="dock-title" text="Completed trips" />
+                                <GridPane fx:id="tripTable" styleClass="analytics-grid" />
+                                <Label fx:id="tripNote" minHeight="-Infinity" styleClass="analytics-note" wrapText="true" />
+                                <Label fx:id="delayNote" minHeight="-Infinity" styleClass="analytics-note" wrapText="true" />
+                            </children>
+                        </VBox>
+                    </children>
+                </GridPane>
+            </content>
+        </ScrollPane>
+        <ScrollPane fx:id="algorithmScroll" accessibleText="Algorithm" fitToHeight="true" fitToWidth="true" focusTraversable="false" managed="false" styleClass="scroll-area, analytics-view" visible="false" VBox.vgrow="ALWAYS">
+            <content>
+                <GridPane fx:id="algorithmCards" styleClass="card-pair">
+                    <children>
+                        <VBox styleClass="card, analytics-card">
+                            <children>
+                                <Label styleClass="dock-title" text="Inputs of one phase" />
+                                <FlowPane fx:id="phaseChoice" accessibleText="Phase to explain" styleClass="phase-choice" />
+                                <Label fx:id="planBasis" minHeight="-Infinity" styleClass="analytics-note" wrapText="true" />
+                                <GridPane fx:id="laneTable" styleClass="analytics-grid" />
+                            </children>
+                        </VBox>
+                        <VBox styleClass="card, analytics-card">
+                            <children>
+                                <Label styleClass="dock-title" text="From score to green" />
+                                <GridPane fx:id="scoreTable" styleClass="analytics-grid" />
+                                <Label fx:id="roundNote" minHeight="-Infinity" styleClass="analytics-note" wrapText="true" />
+                                <GridPane fx:id="roundTable" styleClass="analytics-grid" />
+                            </children>
+                        </VBox>
+                    </children>
+                </GridPane>
+            </content>
+        </ScrollPane>
+        <ScrollPane fx:id="vehiclesScroll" accessibleText="Vehicles and sensors" fitToHeight="true" fitToWidth="true" focusTraversable="false" managed="false" styleClass="scroll-area, analytics-view" visible="false" VBox.vgrow="ALWAYS">
+            <content>
+                <GridPane fx:id="vehicleCards" styleClass="card-pair">
+                    <children>
+                        <VBox styleClass="card, analytics-card">
+                            <children>
+                                <HBox styleClass="pager-header">
+                                    <children>
+                                        <Label minWidth="-Infinity" styleClass="dock-title" text="Unfinished vehicles" />
+                                        <Region HBox.hgrow="ALWAYS" />
+                                        <Label fx:id="vehicleRange" minWidth="-Infinity" styleClass="dock-unit" text="—" />
+                                        <Button fx:id="vehiclesPrevious" accessibleText="Previous vehicles" mnemonicParsing="false" text="Previous" />
+                                        <Button fx:id="vehiclesNext" accessibleText="Next vehicles" mnemonicParsing="false" text="Next" />
+                                    </children>
+                                </HBox>
+                                <GridPane fx:id="vehicleTable" styleClass="analytics-grid" />
+                                <Label fx:id="unfinishedNote" minHeight="-Infinity" styleClass="analytics-note" wrapText="true" />
+                            </children>
+                        </VBox>
+                        <VBox styleClass="card, analytics-card">
+                            <children>
+                                <Label styleClass="dock-title" text="Speed sensors, this cycle" />
+                                <Label fx:id="sensorNote" minHeight="-Infinity" styleClass="analytics-note" wrapText="true" />
+                                <GridPane fx:id="sensorTable" styleClass="analytics-grid" />
+                            </children>
+                        </VBox>
+                    </children>
+                </GridPane>
+            </content>
+        </ScrollPane>
+        <ScrollPane fx:id="eventsScroll" accessibleText="Events" fitToHeight="true" fitToWidth="true" focusTraversable="false" managed="false" styleClass="scroll-area, analytics-view" visible="false" VBox.vgrow="ALWAYS">
+            <content>
+                <GridPane fx:id="eventCards" styleClass="card-pair">
+                    <children>
+                        <VBox styleClass="card, analytics-card">
+                            <children>
+                                <HBox styleClass="pager-header">
+                                    <children>
+                                        <Label minWidth="-Infinity" styleClass="dock-title" text="Recent events" />
+                                        <Region HBox.hgrow="ALWAYS" />
+                                        <Label fx:id="eventRange" minWidth="-Infinity" styleClass="dock-unit" text="—" />
+                                        <Button fx:id="eventsPrevious" accessibleText="Newer events" mnemonicParsing="false" text="Newer" />
+                                        <Button fx:id="eventsNext" accessibleText="Older events" mnemonicParsing="false" text="Older" />
+                                    </children>
+                                </HBox>
+                                <GridPane fx:id="eventTable" styleClass="analytics-grid" />
+                            </children>
+                        </VBox>
+                        <VBox styleClass="card, analytics-card">
+                            <children>
+                                <Label styleClass="dock-title" text="Cycle times" />
+                                <GridPane fx:id="cycleTable" styleClass="analytics-grid" />
+                                <Label fx:id="cycleNote" minHeight="-Infinity" styleClass="analytics-note" wrapText="true" />
+                            </children>
+                        </VBox>
+                    </children>
+                </GridPane>
+            </content>
+        </ScrollPane>
+    </children>
+</VBox>

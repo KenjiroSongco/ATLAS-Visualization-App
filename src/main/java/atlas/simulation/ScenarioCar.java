@@ -78,10 +78,31 @@ final class ScenarioCar extends Car {
 
     /** The highest speed for the bend, or from which it can still slow down for it. */
     double turningLimit() {
+        return turningLimit(front);
+    }
+
+    private double turningLimit(double front) {
         if (Double.isInfinite(path.minRadius()) || front - length / 2 > path.bendEnd())
             return Double.POSITIVE_INFINITY;
         double before = Math.max(0, path.bendStart() - front);
         return Math.sqrt(CORNERING * path.minRadius() + 2 * EASY_BRAKING * before);
+    }
+
+    /**
+     * How many steps it would take to leave the simulated road if it was alone and always had green. It
+     * drives by the same rules as in the traffic. Its real state is neither used nor changed.
+     */
+    long unimpededSteps(double front, double speed) {
+        long steps = 0;
+        for (; path.exitDistance(front - length) <= ApproachTraffic.EXIT; steps++) {
+            speed = ApproachTraffic.nextSpeed(this, speed, turningLimit(front));
+            front += speed * ApproachTraffic.STEP;
+        }
+        return steps;
+    }
+
+    VehicleType type() {
+        return type;
     }
 
     /** @param part how far to go from the last step but one (0) to the last step (1) */

@@ -82,6 +82,39 @@ public final class DemoPlayback {
         return run.coverage();
     }
 
+    /**
+     * What the traffic has really done since the start, over all cycles. Present for applied roads in every
+     * mode, and empty for the demonstrations. Immutable, and the same object until the next step ends.
+     */
+    public Optional<TrafficAnalytics> analytics() {
+        return run.analytics();
+    }
+
+    /**
+     * Some of the vehicles that have arrived but not finished, at the same time as {@link #analytics}.
+     *
+     * @param offset how many to skip. Beyond the last one, the page is empty.
+     * @param limit from 0 to {@link UnfinishedPage#MOST_TRIPS}
+     */
+    public UnfinishedPage unfinished(int offset, int limit) {
+        return run.unfinished(offset, limit);
+    }
+
+    /** The trips behind {@link TrafficAnalytics#sample}, oldest first. */
+    public List<VehicleTrip> recentTrips() {
+        return run.recentTrips();
+    }
+
+    /** The latest cycles, fallbacks and held clearances, oldest first. Empty for the demonstrations. */
+    public List<RunEvent> events() {
+        return run.events();
+    }
+
+    /** How the plan of the current cycle came about. Empty for the demonstrations. */
+    public Optional<PlanExplanation> explanation() {
+        return run.explanation();
+    }
+
     /** The plan of the current cycle. */
     public CyclePlan plan() {
         return run.plan();

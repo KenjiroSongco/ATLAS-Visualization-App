@@ -22,9 +22,9 @@ import org.w3c.dom.Element;
 class UiResourcesTest {
     private static final List<String> INCLUDED = List.of("control-panel.fxml",
             "analytics-studio.fxml", "status-sidebar.fxml", "playback-bar.fxml");
-    /** RoadWorkspace loads the last two when the road editor is first opened. */
+    /** The last three are loaded when the road editor is first opened or an applied road is first run. */
     private static final List<String> VIEWS = Stream.of(List.of("dashboard.fxml"), INCLUDED,
-            List.of("road-editor.fxml", "road-summary.fxml")).flatMap(List::stream).toList();
+            List.of("road-editor.fxml", "road-summary.fxml", "analytics-views.fxml")).flatMap(List::stream).toList();
     private static final String FX = "http://javafx.com/fxml/1";
 
     private static byte[] bytes(String name) throws IOException {
@@ -110,7 +110,7 @@ class UiResourcesTest {
                 if (field.isAnnotationPresent(FXML.class))
                     assertTrue(ids.contains(field.getName()), view + " has no " + field.getName());
         }
-        assertEquals(6, controllers);
+        assertEquals(7, controllers);
     }
 
     @Test void everyActionHandlerExistsOnItsController() throws Exception {
