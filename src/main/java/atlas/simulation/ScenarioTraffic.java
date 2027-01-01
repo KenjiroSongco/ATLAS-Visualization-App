@@ -77,6 +77,8 @@ final class ScenarioTraffic implements JunctionTraffic {
     private final List<ScenarioCar> cars = new ArrayList<>();
     /** The end of the last step, in seconds since the start of the run. */
     private double time;
+    /** Is told who arrives and gets in, and never asked. */
+    private final TrafficLedger ledger = new TrafficLedger();
 
     /** @param arrivals nothing drawn from them yet, one for every approach in order */
     ScenarioTraffic(RoadGeometry geometry, List<ArmArrivals> arrivals) {
@@ -90,12 +92,20 @@ final class ScenarioTraffic implements JunctionTraffic {
                 car.slowSteps = LaneQueue.LEAST_STEPS;
                 if (!placeInQueue(car, extraGap)) outside(car).add(car);
             }
+        ledger.start();
+    }
+
+    /** The record of this traffic. Whoever plays the traffic has to tell it when a step has ended. */
+    TrafficLedger ledger() {
+        return ledger;
     }
 
     private ScenarioCar takeNext(Arm arm) {
         Trip trip = arm.next;
         arm.next = arm.arrivals.next();
-        return new ScenarioCar(trip, paths.computeIfAbsent(trip.connection(), geometry::path));
+        ScenarioCar car = new ScenarioCar(trip, paths.computeIfAbsent(trip.connection(), geometry::path));
+        ledger.arrived(car);
+        return car;
     }
 
     /** Lines a vehicle up behind those that wait already, unless the lane is full. */
@@ -106,6 +116,7 @@ final class ScenarioTraffic implements JunctionTraffic {
         car.place(front, 0);
         lane.add(car);
         cars.add(car);
+        ledger.admitted(car);
         return true;
     }
 
@@ -224,9 +235,10 @@ final class ScenarioTraffic implements JunctionTraffic {
         car.place(ENTRY, Math.min(car.topSpeed, limit));
         lane.add(outside.remove());
         cars.add(car);
+        ledger.admitted(car);
     }
 
-    private static boolean hasLeft(ScenarioCar car) {
+    static boolean hasLeft(ScenarioCar car) {
         return car.cleared && car.exitRear() > EXIT;
     }
 

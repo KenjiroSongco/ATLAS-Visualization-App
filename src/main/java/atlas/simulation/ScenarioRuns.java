@@ -2,7 +2,9 @@ package atlas.simulation;
 
 import atlas.CyclePlan;
 import atlas.TimingConfig;
+import atlas.road.Approach;
 import atlas.road.RoadGeometry;
+import atlas.simulation.QueueScore.Queued;
 import atlas.simulation.SpeedSensors.Reception;
 import java.util.List;
 import java.util.function.IntFunction;
@@ -20,6 +22,7 @@ final class ScenarioRuns implements Supplier<JunctionRun<ScenarioTraffic>> {
     private final List<PhaseLane> lanes;
     private final DemandSchedule schedule;
     private final CyclePlan plan;
+    private final PlanExplanation explanation;
 
     ScenarioRuns(RoadScenario scenario) {
         this.scenario = scenario;
@@ -27,7 +30,19 @@ final class ScenarioRuns implements Supplier<JunctionRun<ScenarioTraffic>> {
         phases = scenario.phases();
         lanes = PhaseLane.of(scenario.road(), phases);
         schedule = DemandSchedule.of(scenario.road(), scenario.vehicles(), scenario.demand());
-        plan = CyclePlan.from(AdvancedSeeder.score(phases, schedule.queues(scenario.road())), TimingConfig.DEFAULT);
+        List<List<Queued>> queues = schedule.queues(scenario.road());
+        plan = CyclePlan.from(AdvancedSeeder.score(phases, queues), TimingConfig.DEFAULT);
+        explanation = PlanExplanation.ofStartingQueue(plan, phases, lanes, lanes.stream()
+                .map(lane -> QueueScore.of(lane.phase(), List.of(queues.get(place(lane))))).toList(),
+                TimingConfig.DEFAULT);
+    }
+
+    /** Where the queues of the schedule, which come by approach and then by lane, have this lane. */
+    private int place(PhaseLane lane) {
+        int place = lane.lane();
+        for (Approach approach : Approach.values())
+            if (approach.ordinal() < lane.approach().ordinal()) place += scenario.road().arm(approach).inboundLanes();
+        return place;
     }
 
     DemandSchedule schedule() {
@@ -41,12 +56,12 @@ final class ScenarioRuns implements Supplier<JunctionRun<ScenarioTraffic>> {
 
     /** A single cycle. */
     @Override public JunctionRun<ScenarioTraffic> get() {
-        return new JunctionRun<>(plan, phases, traffic(DemandSchedule.LAST_ARRIVAL));
+        return new ScenarioRun(plan, explanation, phases, traffic(DemandSchedule.LAST_ARRIVAL));
     }
 
     /** The same plan again and again. */
     ContinuousRun fixed() {
-        return ContinuousRun.fixed(plan, phases, lanes, traffic(Double.POSITIVE_INFINITY));
+        return ContinuousRun.fixed(plan, explanation, phases, lanes, traffic(Double.POSITIVE_INFINITY));
     }
 
     /** A new plan for every cycle. */

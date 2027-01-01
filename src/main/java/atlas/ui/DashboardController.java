@@ -13,6 +13,8 @@ import atlas.ui.viewport.TrafficPainter;
 import atlas.ui.viewport.ViewportNavigation;
 import atlas.ui.viewport.ViewportPainter;
 import atlas.ui.viewport.ViewportPane;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.List;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
@@ -23,6 +25,7 @@ import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ObservableValue;
 import javafx.css.PseudoClass;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -74,6 +77,11 @@ public class DashboardController {
             new RoadPainter(StandardUrban.GEOMETRY), StandardUrban.GEOMETRY);
     private String trafficTitle;
     private RoadWorkspace roads;
+    /** What Analytics Studio shows until an applied road is run. */
+    private Node emptyStudio;
+    /** Loaded when an applied road is run for the first time, and null before. */
+    private Node studioView;
+    private AnalyticsController studio;
     private ObservableValue<Boolean> windowShowing;
 
     @FXML private Region dashboard;
@@ -99,6 +107,7 @@ public class DashboardController {
 
     @FXML private void initialize() {
         trafficTitle = scenarioStatus.getText();
+        emptyStudio = analyticsStudio.getContent();
         viewport.setPainter(trafficPainter);
         viewportHost.getChildren().add(viewport);
         ViewportNavigation.install(viewportHost, viewport);
@@ -171,7 +180,31 @@ public class DashboardController {
         }
         playbackCardController.show(playback);
         statusSidebarController.show(playback);
+        if (studio != null) studio.show(demo.scenario() != null ? playback : null);
         viewport.repaint();
+    }
+
+    /** Analytics Studio has values only for the traffic of an applied road. Otherwise it stays as it starts. */
+    private void showStudio() {
+        if (roads.mode() == RoadWorkspace.Mode.EDITING) return; // the panel is closing and still on screen
+        boolean applied = demo.scenario() != null && roads.mode() == RoadWorkspace.Mode.TRAFFIC;
+        if (applied && studio == null) loadStudio();
+        Node content = applied ? studioView : emptyStudio;
+        if (analyticsStudio.getContent() == content) return;
+        if (dashboard.getScene() != null && isInside(dashboard.getScene().getFocusOwner(), analyticsStudio))
+            analyticsToggle.requestFocus();
+        analyticsStudio.setContent(content);
+    }
+
+    private void loadStudio() {
+        try {
+            var loader = new FXMLLoader(AtlasApp.resource("analytics-views.fxml"));
+            studioView = loader.load();
+            studio = loader.getController();
+        } catch (IOException e) {
+            throw new UncheckedIOException("Analytics Studio did not load", e);
+        }
+        studio.connect(panels.analyticsOpenProperty());
     }
 
     private void openDemo(DemoPlayback playback, boolean advanced) {
@@ -236,6 +269,7 @@ public class DashboardController {
         boolean traffic = roads.mode() == RoadWorkspace.Mode.TRAFFIC;
         scenarioStatus.setText(traffic ? trafficTitle : "Road layout preview");
         viewport.setPainter(traffic ? trafficPainter : roads.painter());
+        showStudio();
     }
 
     private void leaveRoads() {
@@ -352,10 +386,10 @@ public class DashboardController {
 
     /** Tab reaches a scroll area only while there is something to scroll to with the keys. */
     static BooleanBinding overflowing(ScrollPane area) {
-        Node content = area.getContent();
+        // Follows the content, as Analytics Studio changes it.
+        ObservableValue<Bounds> content = area.contentProperty().flatMap(Node::layoutBoundsProperty);
         return Bindings.createBooleanBinding(
-                () -> overflows(content.getLayoutBounds(), area),
-                content.layoutBoundsProperty(), area.viewportBoundsProperty());
+                () -> overflows(content.getValue(), area), content, area.viewportBoundsProperty());
     }
 
     private static boolean overflows(Bounds content, ScrollPane area) {

@@ -24,7 +24,7 @@ import java.util.OptionalDouble;
  */
 public record AdaptivePlan(CyclePlan plan, ScoringMode mode, List<String> fallbackReasons, List<Lane> lanes) {
     /** The weight of the busiest lane. The mean of all lanes of the phase has the rest. */
-    static final double BUSIEST_LANE_WEIGHT = 0.7;
+    public static final double BUSIEST_LANE_WEIGHT = 0.7;
 
     /**
      * @param queueOnRoad waiting vehicles on the simulated road that the phase could release
@@ -72,13 +72,19 @@ public record AdaptivePlan(CyclePlan plan, ScoringMode mode, List<String> fallba
 
     /** 0.7 of the highest score and 0.3 of the mean, written so that a single lane keeps its exact score. */
     static double combined(double... laneScores) {
-        double sum = 0;
+        double mean = mean(laneScores);
+        return mean + BUSIEST_LANE_WEIGHT * (highest(laneScores) - mean);
+    }
+
+    static double highest(double... laneScores) {
         double highest = 0;
-        for (double score : laneScores) {
-            sum += score;
-            highest = Math.max(highest, score);
-        }
-        double mean = sum / laneScores.length;
-        return mean + BUSIEST_LANE_WEIGHT * (highest - mean);
+        for (double score : laneScores) highest = Math.max(highest, score);
+        return highest;
+    }
+
+    static double mean(double... laneScores) {
+        double sum = 0;
+        for (double score : laneScores) sum += score;
+        return sum / laneScores.length;
     }
 }
