@@ -12,8 +12,9 @@ class JunctionRun<T extends JunctionTraffic> implements CycleRun {
     /** Skipping to the next phase gives up after a hold of this many seconds, as it may never end. */
     static final int MOST_SKIPPED_HOLD = 60;
 
-    private final GroupSignals signals;
+    private final List<SignalGroup> groups;
     private final T traffic;
+    private GroupSignals signals;
     private long nanos;
     /**
      * Taken by the traffic so far. The last one may end a little after the time that has passed. The
@@ -22,8 +23,22 @@ class JunctionRun<T extends JunctionTraffic> implements CycleRun {
     private long steps;
 
     JunctionRun(CyclePlan plan, List<SignalGroup> groups, T traffic) {
-        signals = new GroupSignals(plan, groups);
+        this.groups = groups;
         this.traffic = traffic;
+        startCycle(plan);
+    }
+
+    /** Lets the signals begin a plan. The traffic and the time go on as they are. */
+    final void startCycle(CyclePlan plan) {
+        signals = new GroupSignals(plan, groups);
+    }
+
+    /** Called after every whole step of the traffic and the signals. */
+    void stepEnded() {}
+
+    /** How many steps the traffic has taken since the start of the run. */
+    final long steps() {
+        return steps;
     }
 
     T traffic() {
@@ -50,8 +65,10 @@ class JunctionRun<T extends JunctionTraffic> implements CycleRun {
             }
             long stepEnd = steps * STEP_NANOS;
             nanos = Math.min(target, stepEnd);
-            if (nanos == stepEnd) signals.advance(traffic.junctionClear());
-            else signals.passPart((double) (nanos - (stepEnd - STEP_NANOS)) / TrafficSimulation.NANOS_PER_SECOND);
+            if (nanos == stepEnd) {
+                signals.advance(traffic.junctionClear());
+                stepEnded();
+            } else signals.passPart((double) (nanos - (stepEnd - STEP_NANOS)) / TrafficSimulation.NANOS_PER_SECOND);
         }
     }
 

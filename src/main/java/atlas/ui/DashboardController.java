@@ -179,8 +179,8 @@ public class DashboardController {
         trafficPainter = new TrafficPainter(advanced ? AdvancedDemo.GEOMETRY : T12Demo.GEOMETRY,
                 playback::vehicles, playback::signal, advanced);
         playbackCardController.open(playback, (advanced ? AdvancedDemo.NAME : T12Demo.NAME) + " demo",
-                advanced ? AdvancedDemo.GROUPS.stream().map(SignalGroup::description).toList() : null);
-        statusSidebarController.showPlan(playback.plan(), advanced ? "Eligible cars" : null);
+                advanced ? AdvancedDemo.GROUPS.stream().map(SignalGroup::description).toList() : null, null);
+        statusSidebarController.open(playback, advanced ? "Eligible cars" : null);
     }
 
     /** The descriptions of custom phases can be very long, so the note uses their labels. */
@@ -188,8 +188,8 @@ public class DashboardController {
         trafficTitle = "Applied road traffic";
         trafficPainter = new TrafficPainter(scenario, playback::vehicles, playback::signal);
         playbackCardController.open(playback, "Applied road",
-                scenario.phases().stream().map(SignalGroup::label).toList());
-        statusSidebarController.showPlan(playback.plan(), "Eligible");
+                scenario.phases().stream().map(SignalGroup::label).toList(), demo.mode());
+        statusSidebarController.open(playback, "Eligible");
     }
 
     /** The editor and the two panels take turns, as there is no room for all of them. */
@@ -376,7 +376,9 @@ public class DashboardController {
             return;
         }
         double finalHeight = mainColumn.getHeight() - (open ? dock().fullLength() : 0);
-        boolean overflows = statusSidebar.getContent().minHeight(-1) > finalHeight;
+        // Lane measurements wrap, so their height depends on the width.
+        Node cards = statusSidebar.getContent();
+        boolean overflows = cards.minHeight(cards.getLayoutBounds().getWidth()) > finalHeight;
         statusSidebar.setVbarPolicy(
                 overflows ? ScrollPane.ScrollBarPolicy.ALWAYS : ScrollPane.ScrollBarPolicy.NEVER);
     }

@@ -144,6 +144,48 @@ class DemandTest {
         assertTrue(trips(queues).stream().allMatch(Trip::waitsAtStart));
     }
 
+    private static ArmArrivals endless(Demand demand, Approach approach) {
+        return DemandSchedule.arrivals(STANDARD, CITY, demand, Double.POSITIVE_INFINITY).get(approach.ordinal());
+    }
+
+    @Test void endlessArrivalsBeginWithThoseOfASingleCycle() {
+        for (Approach approach : Approach.values()) {
+            ArmArrivals arrivals = endless(Demand.USUAL, approach);
+            for (Trip trip : trips(Demand.USUAL))
+                if (trip.movement().approach() == approach) assertEquals(trip, arrivals.next());
+            assertTrue(arrivals.next().arrival() >= DemandSchedule.LAST_ARRIVAL);
+        }
+    }
+
+    @Test void theEndRateGoesOnAndTheSurgeDoesNotComeBack() {
+        ArmArrivals arrivals = endless(everywhere(new ArmDemand(0, 0, 1200, Map.of()), new Surge(40, 70, 300)),
+                Approach.NORTH);
+        int laterHour = 0;
+        Trip trip = arrivals.next();
+        for (; trip.arrival() < 600 + 3600; trip = arrivals.next()) if (trip.arrival() >= 600) laterHour++;
+        assertEquals(1200, laterHour, 180);
+    }
+
+    @Test void arrivalsThatEndDoNotKeepAnyoneSearching() {
+        ArmArrivals arrivals = endless(everywhere(new ArmDemand(2, 3600, 0, Map.of()), NO_SURGE), Approach.EAST);
+        int count = 0;
+        for (Trip trip = arrivals.next(); trip != null; trip = arrivals.next()) {
+            assertTrue(trip.arrival() < Surge.LATEST);
+            count++;
+        }
+        assertTrue(count > 2);
+        assertNull(arrivals.next());
+    }
+
+    @Test void idsStayDifferentHoweverManyArrive() {
+        var ids = new HashSet<Integer>();
+        for (Approach approach : Approach.values()) {
+            for (int count = 0; count < 250_000; count++) ids.add(ArmArrivals.id(approach, count));
+            assertTrue(ArmArrivals.id(approach, 100_000) > ArmArrivals.id(approach, 99_999), "still in order");
+        }
+        assertEquals(1_000_000, ids.size());
+    }
+
     @Test void arrivalsGrowWithTheDemandAndDuringTheSurge() {
         Demand growing = everywhere(new ArmDemand(0, 0, 3600, Map.of()), NO_SURGE);
         assertTrue(2 * count(growing, trip -> trip.arrival() < 60)

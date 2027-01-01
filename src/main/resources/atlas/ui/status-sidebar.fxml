@@ -123,6 +123,14 @@
                         </HBox>
                     </children>
                 </VBox>
+                <VBox fx:id="measuredCard" managed="false" styleClass="card, measured-card" visible="false">
+                    <children>
+                        <Label styleClass="card-title" text="Lane measurements" />
+                        <Label fx:id="basisLabel" minHeight="-Infinity" styleClass="measured-note" text="—" wrapText="true" />
+                        <Label fx:id="windowLabel" minHeight="-Infinity" styleClass="measured-note" text="—" wrapText="true" />
+                        <VBox fx:id="laneMeasurements" styleClass="measured-lanes" />
+                    </children>
+                </VBox>
             </children>
         </VBox>
     </content>

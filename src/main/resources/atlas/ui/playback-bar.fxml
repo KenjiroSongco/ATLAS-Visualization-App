@@ -12,20 +12,21 @@
     <children>
         <HBox styleClass="playback-header">
             <children>
-                <Label minWidth="-Infinity" styleClass="playback-title" text="Cycle timeline" />
+                <Label fx:id="timelineTitle" minWidth="-Infinity" styleClass="playback-title" text="Cycle timeline" />
                 <Label fx:id="noteLabel" styleClass="playback-note" text="Press Play to run the traffic demo." />
                 <Region HBox.hgrow="ALWAYS" />
                 <Label fx:id="timeLabel" minWidth="-Infinity" styleClass="playback-title" text="—  /  — s" />
             </children>
         </HBox>
         <StackPane fx:id="cycleTrack" styleClass="cycle-track" />
-        <HBox styleClass="playback-controls">
+        <HBox fx:id="playbackControls" styleClass="playback-controls">
             <children>
                 <Button fx:id="restartButton" disable="true" mnemonicParsing="false" onAction="#restart" styleClass="restart" text="Restart" />
                 <Button fx:id="playButton" mnemonicParsing="false" onAction="#togglePlay" styleClass="primary, play" text="Play" />
                 <Button fx:id="stepButton" disable="true" mnemonicParsing="false" onAction="#stepSecond" styleClass="step" text="+1 s" />
                 <Button fx:id="nextPhaseButton" disable="true" mnemonicParsing="false" onAction="#nextPhase" styleClass="next-phase" text="Next phase" />
                 <Button fx:id="speedButton" accessibleText="Playback speed" disable="true" mnemonicParsing="false" onAction="#cycleSpeed" styleClass="speed" text="Speed   —" />
+                <HBox fx:id="cycleModes" accessibleText="Cycle mode" managed="false" minWidth="-Infinity" styleClass="cycle-modes" visible="false" />
                 <Region HBox.hgrow="ALWAYS" />
                 <Label fx:id="modeLabel" styleClass="playback-mode" text="No cycle loaded" />
             </children>

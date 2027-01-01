@@ -20,7 +20,8 @@ The CLI calculates timing plans. The desktop app opens on a navigable Standard U
 | Seeded straight-through passenger traffic | Demonstration (M5.4) |
 | Shared lanes, protected turns, lane changes and extended clearance | Demonstration (M5.5) |
 | Road, signal, vehicle and demand editors with seeded playback | Implemented (M5.6) |
-| Adaptive cycles and live analytics | Not implemented |
+| Fixed repeating and adaptive cycles for applied roads | Implemented (M5.7), experimental |
+| Analytics Studio values and measurement inputs | Not implemented |
 | JSON scenario files | Deferred to M6 |
 
 ## Build and run
@@ -92,7 +93,27 @@ Open **Road layouts** on the top bar. Opening the editor pauses traffic. The cen
 
 **Undo changes** restores the last applied configuration. Closing the editor keeps the draft for this session. The road editor shares space with Controls and Analytics. Their measurement fields remain inactive.
 
-Each vehicle starts in a lane that permits its route. Vehicles waiting outside a full approach enter as space becomes available. The initial eligible queues determine one timing plan, following the same grouping and clearance rules as the advanced demo. Lane changes are demonstrated in **Advanced demo**.
+Each vehicle starts in a lane that permits its route. Vehicles waiting outside a full approach enter as space becomes available. Unless you choose **Adaptive**, the initial eligible queues determine one timing plan, following the same grouping and clearance rules as the advanced demo. Lane changes are demonstrated in **Advanced demo**.
+
+### Repeat or adapt the cycle
+
+While an applied road is running, the playback card offers three modes. Changing the mode returns to time zero and pauses. It keeps the speed, camera and panels. Select **Play** to continue.
+
+| Mode | When a cycle ends |
+|---|---|
+| Single cycle (default) | Playback stops. |
+| Fixed repeating | The first plan repeats. Traffic, queues and arrivals carry on. |
+| Adaptive | A new plan is made from the current queues and the speeds of the cycle that just ended. Traffic carries on in the same way. |
+
+In the repeating modes the card shows the cycle number, the time elapsed in this cycle and its planned length plus any hold. **Next phase** and **+1 s** continue into the next cycle. The arrival rates follow one clock from the start of the run. After 120 seconds the end rate continues, and the surge does not return.
+
+The adaptive mode works lane by lane:
+
+- **Queue.** As a cycle begins, each lane counts connected vehicles from the stop line back. Each must have moved at 5 km/h or less for at least two seconds, with gaps of up to 8 m. Counting stops at the first vehicle whose turn the phase does not serve or whose exit is blocked. If the queue reaches the edge of the simulated road, vehicles that have waited outside for at least two seconds are added and shown separately.
+- **Speed.** Ideal simulated sensors sample every inbound lane once per second of the previous cycle, including holds. A cycle of 125.375 s therefore has 126 samples. Stationary vehicles count. Vehicles outside the simulated road do not.
+- **Score.** D03 scores every lane that a phase serves. The phase score is 0.7 × its highest lane score + 0.3 × the mean of its lane scores. In the first cycle, or if any lane with a queue has no speed, all lanes use their queues only.
+
+The phase table updates when a new cycle begins. The scoring card names the scoring mode. Scroll the sidebar to **Lane measurements** for the fallback reason, the measured cycle and each lane's queue, score, speed and sample coverage. This card stays available while Analytics Studio is open.
 
 ### Keyboard
 
@@ -158,7 +179,7 @@ If any phase with a positive queue has no speed, or there is no previous cycle, 
 
 `SpeedDeficitScorer.Result.mode()` says which behavior applied, so that any interface can report it without repeating the rule: `QUEUE_ONLY_FALLBACK` if there is any fallback reason (even when alpha = 0), otherwise `CONFIGURED_QUEUE_ONLY` when alpha = 0, otherwise `SPEED_DEFICIT`. The CLI only words the mode.
 
-`atlas.SpeedSummary` pools per-second samples (every vehicle, stationary ones included) into V and reports expected, valid, empty and dropped samples. It is a Java API only; the CLI takes one average per phase. Coverage is not yet carried into scoring: `SpeedDeficitScorer` receives only the speed, so its result does not report coverage beside the score as D03 describes. That integration is deferred until sample input reaches the simulator. No coverage threshold has been chosen. `expectedSamples` rejects cycle lengths that are not whole seconds; green times stay fractional.
+`atlas.SpeedSummary` pools per-second samples (every vehicle, stationary ones included) into V and reports expected, valid, empty and dropped samples. The CLI takes one average per phase instead. `SpeedDeficitScorer` receives only the speed. The desktop app's adaptive mode reports the coverage beside each lane's score through `atlas.simulation.AdaptivePlan`. No coverage threshold has been chosen. `expectedSamples` rejects cycle lengths that are not whole seconds. The adaptive mode does not use it: it samples at 0, 1, 2 … seconds, before the realized end of the cycle.
 
 The original formula, 0.8*q + 0.2*min(40, v)/40, is kept in `atlas.baseline.Phase` and `atlas.baseline.TrafficLightAlgorithm` as a comparison baseline.
 
@@ -187,7 +208,7 @@ state.isGreen(0);          // false: no phase is green during clearance
 - A hand-built plan whose intervals leave gaps, overlap or run backwards throws `IllegalStateException`.
 - Stored boundaries are compared exactly, with no rounding or tolerance. They are built by adding durations, so they can differ from decimal values in the last digits: take boundaries and the cycle length from the plan, not from `TimingConfig`.
 
-The query covers one cycle and never wraps. Replaying a scenario repeats its initial plan. Automatic replanning from observations is deferred to M5.7.
+The query covers one cycle and never wraps. `atlas.simulation` starts a new plan for each cycle in the repeating modes.
 
 ## Decisions
 
@@ -196,6 +217,7 @@ The query covers one cycle and never wraps. Replaying a scenario repeats its ini
 - **D07 (input format): accepted.** Interactive console prompts are the primary input format, covering traffic measurements and explicit priority scores. JSON scenario files are deferred to M6.
 - **D03 (scoring model): accepted 2026-12-29 as experimental.** Implemented in M4. It replaces the original formula in the CLI.
 - **M4 choices (2026-12-29):** typed speeds count as previous-cycle averages; sample aggregation and coverage are API only; scoring defaults are viewable, not editable; fractional cycles are rejected only by `expectedSamples`; speed is prompted even for empty queues.
+- **M5.7 choices:** the adaptive mode scores lanes with the unchanged D03 defaults and combines them 0.7 / 0.3 per phase. The weights are design choices and have not been validated. [The M5.7 handoff](docs/M57-Handoff.md) lists the measurement rules.
 
 ## Architecture
 
@@ -204,7 +226,7 @@ The query covers one cycle and never wraps. Replaying a scenario repeats its ini
 | `atlas` | Scoring, allocation, cycle plan and cycle state | nothing else in the project |
 | `atlas.cli` | Console interface | `atlas` |
 | `atlas.road` | Intersection geometry in metres, with east and south positive | nothing else in the project |
-| `atlas.simulation` | Demos, scenario validation, vehicle mixes, seeded demand, signals, playback and motion | `atlas`, `atlas.road` |
+| `atlas.simulation` | Demos, scenario validation, vehicle mixes, seeded demand, signals, playback, motion, lane measurements and adaptive plans | `atlas`, `atlas.road` |
 | `atlas.ui` and `atlas.ui.viewport` | Dashboard, playback clock, camera, Canvas painters and navigation | `atlas`, `atlas.road`, `atlas.simulation` |
 | `atlas.baseline` | Historical formula, for comparison only | `atlas` |
 
@@ -219,6 +241,8 @@ Both demos advance traffic in 1/64-second steps and interpolate positions betwee
 | `AtlasApp` | Starts the app: loads the fonts and dashboard, then sizes and shows the window |
 | `DashboardController` | Connects the panel buttons, shortcuts, focus and density |
 | `ControlPanelController`, `StatusSidebarController` | Control Panel's Hide button; sidebar cards |
+| `PlaybackBarController`, `TrafficDemo` | Playback buttons, cycle modes and timeline; the traffic that is running |
+| `MeasuredInputs` | Lane measurements behind an adaptive plan |
 | `PanelState` | Which panels are open |
 | `PanelTransition`, `RevealPane` | The 250 ms panel animation, which can reverse midway |
 | `WindowPolicy` | Density, opening size and minimum window; uses no JavaFX classes |
@@ -243,21 +267,22 @@ GitHub Actions runs `mvn clean verify` on Ubuntu with Java 21 for pushes and pul
 
 Geometry and camera tests check alignment and navigation limits. Pixel tests cover road markings, scenery, signal placement and resize behavior. Navigation tests exercise the keyboard and mouse in the dashboard.
 
-Simulation tests check phase boundaries, replay at different speeds, queue discharge, braking, following distance and entry on green. Playback UI tests exercise the controls, timeline, signal lamps, cars, window visibility and camera retention.
+Simulation tests check phase boundaries, replay at different speeds, queue discharge, braking, following distance and entry on green. Playback UI tests exercise the controls, timeline, signal lamps, cars, window visibility and camera retention. Multi-cycle tests check that traffic carries over, that runs repeat at any speed or frame rate, and the queue, sampling and fallback rules. The cycle mode UI tests save screenshots at three window sizes with each combination of panels.
 
 - **No display needed:** package boundaries, panel state, density limits, window sizing, FXML files and their controllers, style classes, bundled fonts, and a check that no view contains an invented number.
 - **Graphical:** layout at 18 window sizes in all four panel states, the approved 1440×900 geometry, cut-off text, the system-font fallback, animation and reversal, resizing across densities during an animation, shortcuts, Tab order, focus and startup focus.
 
 ### Domain, CLI and historical coverage
 
-The legacy test package preserves the M1 calculation and its test-only Phase. The two baseline tests expect 145 and 122.5 seconds. The production allocator must return 120 seconds for the same two scenarios. Historical-formula tests keep the original scores, greens and timeline. D03 tests follow specifications T12-T14 and T19-T34; T34 is partial because there is no multi-cycle loop, so reading Q at the start of the cycle is documented but not tested. The remaining tests cover invalid data, a real Phase integration case, score extremes, both bounds, and 20,000 seeded property scenarios. CLI tests cover both input modes, non-zero speeds, field-level recovery, cancellation, six phases, repeated runs and end of input. Input tests check that the phase-count message follows the timing configuration. Timeline tests cover continuity, custom clearance, zero-length intervals and immutability. Formatter tests also run under a comma-decimal locale. Scoring-mode tests cover each mode, the fallback precedence and the rejection of inconsistent results. Cycle-state tests cover every green and clearance boundary of T12 and the neighboring doubles, the exclusive cycle end, invalid times, custom clearance, zero-length and inexact intervals, malformed plans and 2,000 seeded plans. All generated build files belong in target/.
+The legacy test package preserves the M1 calculation and its test-only Phase. The two baseline tests expect 145 and 122.5 seconds. The production allocator must return 120 seconds for the same two scenarios. Historical-formula tests keep the original scores, greens and timeline. D03 tests follow specifications T12-T14 and T19-T34. T34 is covered in two places: `SpeedSummaryTest` checks the sample count, and `ContinuousRunTest` checks a 90-second window followed by a 120-second one, windows with fractional holds, and that Q is read as each cycle begins. The remaining tests cover invalid data, a real Phase integration case, score extremes, both bounds, and 20,000 seeded property scenarios. CLI tests cover both input modes, non-zero speeds, field-level recovery, cancellation, six phases, repeated runs and end of input. Input tests check that the phase-count message follows the timing configuration. Timeline tests cover continuity, custom clearance, zero-length intervals and immutability. Formatter tests also run under a comma-decimal locale. Scoring-mode tests cover each mode, the fallback precedence and the rejection of inconsistent results. Cycle-state tests cover every green and clearance boundary of T12 and the neighboring doubles, the exclusive cycle end, invalid times, custom clearance, zero-length and inexact intervals, malformed plans and 2,000 seeded plans. All generated build files belong in target/.
 
 ## Known limitations
 
 **Research**
 
 - D03 is experimental and has not been validated against field data. No waiting-time reduction has been measured or proven.
-- Each demo covers one cycle of simulated passenger traffic. There is no adaptive loop or live traffic input.
+- T12 and the advanced demo each cover one cycle of simulated passenger traffic. Applied roads can repeat or adapt their cycle, but all measurements come from ideal simulated sensors. There is no live traffic input.
+- The adaptive mode has not been compared with fixed timing. It shows how plans follow measurements, not that they reduce waiting.
 
 **Desktop app**
 
@@ -267,3 +292,5 @@ The legacy test package preserves the M1 calculation and its test-only Phase. Th
 - Content areas shorter than about 452 pixels are best effort: with Analytics Studio open, the viewport drops below its intended minimum height of 180. This mainly affects small screens at 150% scaling or more.
 - The minimum window size is set from the primary screen at launch and is not updated if the window moves to a smaller screen.
 - The first resize across a density limit after launch can pause briefly.
+- In the repeating modes one frame makes up for at most 0.25 s of real time. After the computer sleeps, playback continues from where it was.
+- If more vehicles arrive than can leave, the queue outside the simulated road keeps growing for as long as a repeating mode runs.

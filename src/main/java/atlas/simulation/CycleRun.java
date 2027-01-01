@@ -2,8 +2,12 @@ package atlas.simulation;
 
 import atlas.CyclePlan;
 import java.util.List;
+import java.util.Optional;
 
-/** One run of signals and traffic through a single cycle. Time only moves forward. */
+/**
+ * One run of signals and traffic through a single cycle, or through one after the other. The plan, the
+ * signal and the overruns are those of the current cycle. Time only moves forward.
+ */
 interface CycleRun {
     CyclePlan plan();
 
@@ -37,5 +41,30 @@ interface CycleRun {
     /** How many vehicles have arrived but found no room on the simulated road yet. */
     default int waitingOutside() {
         return 0;
+    }
+
+    /** The current cycle, counting from 0. */
+    default int cycleIndex() {
+        return 0;
+    }
+
+    /** The time that has really passed since the current cycle began. */
+    default long cycleNanos() {
+        return nanos();
+    }
+
+    /** The cycle before the current one, if there was one. */
+    default Optional<CompletedCycle> previousCycle() {
+        return Optional.empty();
+    }
+
+    /** What the current plan is based on, if it was made from measurements. */
+    default Optional<AdaptivePlan> adaptivePlan() {
+        return Optional.empty();
+    }
+
+    /** What has been measured in the current cycle so far. Empty if nothing is measured. */
+    default List<LaneCoverage> coverage() {
+        return List.of();
     }
 }
