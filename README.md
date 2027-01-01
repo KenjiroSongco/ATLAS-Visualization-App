@@ -22,6 +22,7 @@ The CLI calculates timing plans. The desktop app opens on a navigable Standard U
 | Road, signal, vehicle and demand editors with seeded playback | Implemented (M5.6) |
 | Fixed repeating and adaptive cycles for applied roads | Implemented (M5.7), experimental |
 | Analytics Studio for applied roads | Implemented (M5.8) |
+| Workspace: replay, marks, selecting and following vehicles | Implemented (M5.9) |
 | Measurement inputs in the Control Panel | Not implemented |
 | JSON scenario files | Deferred to M6 |
 
@@ -132,12 +133,32 @@ Delay is the travel time beyond what the same vehicle needs on the same path alo
 
 During playback the open view refreshes about twice per simulated second. It refreshes at once when you pause, step, restart or choose something. These numbers describe one simulated run and do not compare timing methods.
 
+### Go back and look closer
+
+Once traffic has been started, switch on **Workspace** in the playback card (Ctrl+3). Its tools take the place of the note and the timeline in both demos and in all three modes of an applied road.
+
+| Tool | Effect |
+|---|---|
+| Time slider | Shows the whole run so far, over all cycles and holds. Drag it, or click anywhere on it. The traffic pauses, the chosen time is shown, and the run goes there when you let go. |
+| Latest | Return to the furthest time reached. |
+| Grid | Lines every 10 m, or 5 m when zoomed in, with a scale. |
+| Slow | Dashed amber outlines for vehicles at 5 km/h or less, solid red ones for those standing still. |
+| Bounds | The exact length, width and direction of each simulated vehicle. |
+| Clean | Hide the status sidebar and all marks. |
+| ‹ and › | Select the previous or next vehicle by ID, beginning with the one nearest to the junction. Clicking a vehicle selects it too, and clicking beside it selects none. |
+| Follow | Keep the selected vehicle in the middle, also beyond the usual limits of the view. Zooming, panning or resetting the view ends it. Switching it off returns to the view from before. |
+
+The selected vehicle is shown with its type, ID, approach and speed. **Play** from an earlier time repeats exactly what happened. **Restart**, another mode or another road starts a new history.
+
 ### Keyboard
 
 | Keys | Action |
 |---|---|
 | Ctrl+1 | Open or close the Control Panel |
 | Ctrl+2 | Open or close Analytics Studio |
+| Ctrl+3 | Switch the workspace tools on or off, once traffic has been started |
+| Left / Right, Page Up / Page Down, Home / End | Move the focused time slider by 1 s, by 10 s, or to the start or latest time |
+| Esc | Deselect the vehicle while the intersection or a workspace tool has focus |
 | + / −, arrow keys, 0 | Zoom, pan and reset while the intersection has focus |
 | Tab / Shift+Tab | Move to the next or previous available control |
 | Space | Activate the focused button |
@@ -237,6 +258,7 @@ The query covers one cycle and never wraps. `atlas.simulation` starts a new plan
 - **M4 choices (2026-12-29):** typed speeds count as previous-cycle averages; sample aggregation and coverage are API only; scoring defaults are viewable, not editable; fractional cycles are rejected only by `expectedSamples`; speed is prompted even for empty queues.
 - **M5.7 choices:** the adaptive mode scores lanes with the unchanged D03 defaults and combines them 0.7 / 0.3 per phase. The weights are design choices and have not been validated. [The M5.7 handoff](docs/M57-Handoff.md) lists the measurement rules.
 - **M5.8 choices:** analytics only record. Neither scores nor signals depend on them. [The M5.8 handoff](docs/M58-Handoff.md) lists the definitions.
+- **M5.9 choices:** going back simulates the run again from its start instead of storing snapshots. [The M5.9 handoff](docs/M59-Handoff.md) explains replays and following.
 
 ## Architecture
 
@@ -260,7 +282,8 @@ Both demos advance traffic in 1/64-second steps and interpolate positions betwee
 | `AtlasApp` | Starts the app: loads the fonts and dashboard, then sizes and shows the window |
 | `DashboardController` | Connects the panel buttons, shortcuts, focus and density |
 | `ControlPanelController`, `StatusSidebarController` | Control Panel's Hide button; sidebar cards |
-| `PlaybackBarController`, `TrafficDemo` | Playback buttons, cycle modes and timeline; the traffic that is running |
+| `PlaybackBarController`, `TrafficDemo` | Playback buttons, cycle modes and timeline; the traffic that is running and its replays |
+| `WorkspaceToolsController` | Time slider, marks, selecting and following vehicles |
 | `MeasuredInputs` | Lane measurements behind an adaptive plan |
 | `AnalyticsController`, `AnalyticsText` | The five analytics views of applied roads; their wording, without JavaFX classes |
 | `AnalyticsTable`, `Pager` | Tables that keep their labels; paging through long lists |
@@ -288,7 +311,7 @@ GitHub Actions runs `mvn clean verify` on Ubuntu with Java 21 for pushes and pul
 
 Geometry and camera tests check alignment and navigation limits. Pixel tests cover road markings, scenery, signal placement and resize behavior. Navigation tests exercise the keyboard and mouse in the dashboard.
 
-Simulation tests check phase boundaries, replay at different speeds, queue discharge, braking, following distance and entry on green. Playback UI tests exercise the controls, timeline, signal lamps, cars, window visibility and camera retention. Multi-cycle tests check that traffic carries over, that runs repeat at any speed or frame rate, and the queue, sampling and fallback rules. The cycle mode UI tests save screenshots at three window sizes with each combination of panels. Analytics tests recount a run from its vehicles. The Analytics Studio tests compare each view with that record, and check its refresh, keyboard access and fit at the same three sizes.
+Simulation tests check phase boundaries, replay at different speeds, queue discharge, braking, following distance and entry on green. Playback UI tests exercise the controls, timeline, signal lamps, cars, window visibility and camera retention. Multi-cycle tests check that traffic carries over, that runs repeat at any speed or frame rate, and the queue, sampling and fallback rules. The cycle mode UI tests save screenshots at three window sizes with each combination of panels. Analytics tests recount a run from its vehicles. The Analytics Studio tests compare each view with that record, and check its refresh, keyboard access and fit at the same three sizes. Replay tests compare earlier times with runs that never went back. The workspace tests cover cancelled and failed replays, marks, following and fit.
 
 - **No display needed:** package boundaries, panel state, density limits, window sizing, FXML files and their controllers, style classes, bundled fonts, and a check that no view contains an invented number.
 - **Graphical:** layout at 18 window sizes in all four panel states, the approved 1440×900 geometry, cut-off text, the system-font fallback, animation and reversal, resizing across densities during an animation, shortcuts, Tab order, focus and startup focus.
@@ -315,4 +338,6 @@ The legacy test package preserves the M1 calculation and its test-only Phase. Th
 - The minimum window size is set from the primary screen at launch and is not updated if the window moves to a smaller screen.
 - The first resize across a density limit after launch can pause briefly.
 - In the repeating modes one frame makes up for at most 0.25 s of real time. After the computer sleeps, playback continues from where it was.
+- Going to another time simulates the run again from its start, so it takes longer the further that time is from the start. The window stays usable meanwhile.
+- While the workspace is off, its switch cannot be reached with Tab. Use Ctrl+3.
 - If more vehicles arrive than can leave, the queue outside the simulated road keeps growing for as long as a repeating mode runs.

@@ -129,8 +129,18 @@ public final class TrafficPainter implements ViewportPainter {
         return scenario.phases().stream().filter(phase -> phase.serves(movement)).findFirst().orElseThrow();
     }
 
+    /** How many times more metres than usual a fitted view shows, which is more than 1 on a wide road. */
+    public double reach() {
+        return reach;
+    }
+
+    /** The camera that the junction is drawn with, in metres of its road. */
+    public Camera camera(Camera view) {
+        return reach == 1 ? view : RoadPreviewPainter.camera(view, reach);
+    }
+
     @Override public void paint(GraphicsContext graphics, Camera view) {
-        Camera camera = reach == 1 ? view : RoadPreviewPainter.camera(view, reach);
+        Camera camera = camera(view);
         town.paint(graphics, camera);
         useMetres(graphics, camera);
         SignalStatus now = status.get();

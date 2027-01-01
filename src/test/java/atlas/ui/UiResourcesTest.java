@@ -22,9 +22,13 @@ import org.w3c.dom.Element;
 class UiResourcesTest {
     private static final List<String> INCLUDED = List.of("control-panel.fxml",
             "analytics-studio.fxml", "status-sidebar.fxml", "playback-bar.fxml");
-    /** The last three are loaded when the road editor is first opened or an applied road is first run. */
+    /**
+     * The last four are loaded when the road editor is first opened, an applied road is first run or the
+     * workspace is first switched on.
+     */
     private static final List<String> VIEWS = Stream.of(List.of("dashboard.fxml"), INCLUDED,
-            List.of("road-editor.fxml", "road-summary.fxml", "analytics-views.fxml")).flatMap(List::stream).toList();
+            List.of("road-editor.fxml", "road-summary.fxml", "analytics-views.fxml", "workspace-tools.fxml"))
+            .flatMap(List::stream).toList();
     private static final String FX = "http://javafx.com/fxml/1";
 
     private static byte[] bytes(String name) throws IOException {
@@ -110,7 +114,7 @@ class UiResourcesTest {
                 if (field.isAnnotationPresent(FXML.class))
                     assertTrue(ids.contains(field.getName()), view + " has no " + field.getName());
         }
-        assertEquals(7, controllers);
+        assertEquals(8, controllers);
     }
 
     @Test void everyActionHandlerExistsOnItsController() throws Exception {
@@ -127,7 +131,7 @@ class UiResourcesTest {
                         view + " " + handler);
             }
         }
-        assertEquals(13, handlers, "Hide, the five playback buttons and seven for the road");
+        assertEquals(21, handlers, "Hide, the five playback buttons, seven for the road and eight for the workspace");
     }
 
     @Test void theViewportHostIsReadyForTheRenderer() throws Exception {

@@ -74,7 +74,12 @@ public final class ViewportNavigation {
 
     private void clicked(MouseEvent event) {
         if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2
-                && event.isStillSincePress()) pane.setView(View.FIT);
+                && event.isStillSincePress()) reset();
+    }
+
+    private void reset() {
+        pane.takeOver();
+        pane.setView(View.FIT);
     }
 
     /** Uses up the keys it knows, even at a limit: JavaFX would move the focus with the arrows. */
@@ -88,7 +93,7 @@ public final class ViewportNavigation {
             case DOWN, KP_DOWN -> pan(0, -step);
             case PLUS, EQUALS, ADD -> zoom(KEY_ZOOM, pane.getWidth() / 2, pane.getHeight() / 2);
             case MINUS, SUBTRACT -> zoom(1 / KEY_ZOOM, pane.getWidth() / 2, pane.getHeight() / 2);
-            case DIGIT0, NUMPAD0 -> pane.setView(View.FIT);
+            case DIGIT0, NUMPAD0 -> reset();
             default -> {
                 return;
             }
@@ -97,11 +102,15 @@ public final class ViewportNavigation {
     }
 
     private void zoom(double factor, double x, double y) {
-        if (hasRoom()) pane.setView(pane.view().zoomedAt(factor, x, y, pane.getWidth(), pane.getHeight()));
+        if (!hasRoom()) return;
+        pane.takeOver();
+        pane.setView(pane.view().zoomedAt(factor, x, y, pane.getWidth(), pane.getHeight()));
     }
 
     private void pan(double dx, double dy) {
-        if (hasRoom()) pane.setView(pane.view().panned(dx, dy, pane.getWidth(), pane.getHeight()));
+        if (!hasRoom()) return;
+        pane.takeOver();
+        pane.setView(pane.view().panned(dx, dy, pane.getWidth(), pane.getHeight()));
     }
 
     /** Without a size there is no scale to convert pixels with. */

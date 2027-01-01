@@ -82,7 +82,7 @@ public class AnalyticsController {
     private BooleanProperty open;
 
     private DemoPlayback playback;
-    /** Of the playback when it was last seen. It only goes back after a restart. */
+    /** Of the playback when it was last seen. It goes back after a restart or a replay. */
     private long lastNanos;
     /** When the view on screen was filled in. */
     private long shownTick;

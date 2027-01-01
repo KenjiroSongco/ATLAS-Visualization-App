@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
@@ -10,11 +11,12 @@
 <VBox fx:id="playbackCard" styleClass="playback-card" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="atlas.ui.PlaybackBarController">
     <children>
-        <HBox styleClass="playback-header">
+        <HBox fx:id="playbackHeader" styleClass="playback-header">
             <children>
                 <Label fx:id="timelineTitle" minWidth="-Infinity" styleClass="playback-title" text="Cycle timeline" />
                 <Label fx:id="noteLabel" styleClass="playback-note" text="Press Play to run the traffic demo." />
                 <Region HBox.hgrow="ALWAYS" />
+                <CheckBox fx:id="workspaceToggle" accessibleHelp="Tools to go back in the run, to mark the road and to select and follow a vehicle. Control 3 switches them at any time." accessibleText="Workspace tools" disable="true" minWidth="-Infinity" mnemonicParsing="false" styleClass="workspace-toggle" text="Workspace" />
                 <Label fx:id="timeLabel" minWidth="-Infinity" styleClass="playback-title" text="—  /  — s" />
             </children>
         </HBox>

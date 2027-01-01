@@ -28,4 +28,13 @@ public record Vehicle(int id, VehicleType type, Approach approach, double front,
     public double rear() {
         return front - length;
     }
+
+    /** At 5 km/h or less, the limit that queues and analytics use. */
+    public boolean slow() {
+        return speed <= LaneQueue.MOST_SPEED;
+    }
+
+    public boolean stopped() {
+        return speed == 0;
+    }
 }

@@ -1486,3 +1486,90 @@
 .constrained .analytics-views {
     -fx-spacing: 4px;
 }
+
+/*
+ * Workspace: its switch in the header of the playback card, and the tools that take the place of the note
+ * and the timeline. They may be a little higher than these, so that the card keeps its height. All
+ * densities are here together.
+ */
+.workspace-toggle {
+    -fx-font-size: 14px;
+    -fx-text-fill: -atlas-ink;
+    -fx-min-height: 20px;
+    -fx-pref-height: 20px;
+    /* The colors of JavaFX's own check boxes */
+    -fx-accent: -atlas-ink;
+    -fx-focus-color: -atlas-focus;
+    -fx-faint-focus-color: transparent;
+}
+.workspace-toggle:disabled {
+    -fx-opacity: 1;
+    -fx-text-fill: -atlas-disabled-text;
+}
+.cycle-track.with-history {
+    -fx-background-color: transparent;
+}
+.workspace-tools {
+    -fx-alignment: center-left;
+    -fx-spacing: 12px;
+}
+.tool-group {
+    -fx-alignment: center-left;
+    -fx-spacing: 4px;
+}
+.workspace-tools .button, .workspace-tools .toggle-button {
+    -fx-font-size: 13px;
+    -fx-min-height: 24px;
+    -fx-pref-height: 24px;
+    -fx-max-height: 24px;
+    -fx-padding: 0 9px 2px 9px;
+}
+.vehicle-info, .history-time {
+    -fx-font-family: "Inter Medium";
+    -fx-font-size: 13px;
+}
+/* Wide enough for every text, so that the slider does not change its length while it is used. */
+.history-time {
+    -fx-min-width: 250px;
+    -fx-pref-width: 250px;
+}
+.history-slider {
+    -fx-padding: 0;
+}
+.history-slider > .track {
+    -fx-background-color: -atlas-phase;
+    -fx-background-insets: 0;
+    -fx-background-radius: 3px;
+    -fx-padding: 3px;
+}
+.history-slider > .thumb {
+    -fx-background-color: -atlas-ink;
+    -fx-background-insets: 0;
+    -fx-background-radius: 7px;
+    -fx-padding: 7px;
+}
+/* Same ring as the buttons, but closer, as there is less room. */
+.root:keyboard .workspace-tools .button:focused, .root:keyboard .workspace-tools .toggle-button:focused,
+.root:keyboard .history-slider:focused, .root:keyboard .workspace-toggle:focused {
+    -fx-border-color: -atlas-focus;
+    -fx-border-width: 2px;
+    -fx-border-insets: -2px;
+    -fx-border-radius: 9px;
+}
+
+.compact .workspace-toggle {
+    -fx-font-size: 13px;
+    -fx-min-height: 18px;
+    -fx-pref-height: 18px;
+}
+.constrained .workspace-tools .button, .constrained .workspace-tools .toggle-button {
+    -fx-min-height: 22px;
+    -fx-pref-height: 22px;
+    -fx-max-height: 22px;
+}
+.compact .history-row .button {
+    -fx-min-height: 18px;
+    -fx-pref-height: 18px;
+    -fx-max-height: 18px;
+    -fx-padding: 0 9px 1px 9px;
+}
