@@ -23,6 +23,7 @@ The CLI calculates timing plans. The desktop app opens on a navigable Standard U
 | Fixed repeating and adaptive cycles for applied roads | Implemented (M5.7), experimental |
 | Analytics Studio for applied roads | Implemented (M5.8) |
 | Workspace: replay, marks, selecting and following vehicles | Implemented (M5.9) |
+| [Stabilization and M6 handoff](docs/M510-Handoff.md) | Windows verification and known limitations (M5.10) |
 | Measurement inputs in the Control Panel | Not implemented |
 | JSON scenario files | Deferred to M6 |
 

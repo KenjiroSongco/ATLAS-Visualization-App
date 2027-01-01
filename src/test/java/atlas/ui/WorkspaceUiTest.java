@@ -617,6 +617,34 @@ class WorkspaceUiTest {
         });
     }
 
+    @Test void aVehicleIsNoLongerCalledGoneAfterGoingBackToIt() throws Exception {
+        Scene scene = on(() -> t12At(10));
+        int id = on(() -> {
+            int north = playback(scene).vehicles().stream().filter(each -> each.approach() == Approach.NORTH)
+                    .max(Comparator.comparingDouble(Vehicle::front)).orElseThrow().id(); // has had green so far
+            select(scene, north);
+            press(scene, "followToggle");
+            assertInTheMiddle(scene, north);
+            demo(scene).togglePlay();
+            demo(scene).elapsed(100 * SECOND);
+            demo(scene).pause();
+            assertTrue(playback(scene).vehicles().stream().noneMatch(each -> each.id() == north));
+            String gone = "Vehicle " + north + " is not on the road now";
+            assertEquals(gone, text(scene, "vehicleLabel"));
+            press(scene, "gridToggle");
+            assertEquals(gone, text(scene, "vehicleLabel"), "as long as the time is the same");
+            demo(scene).seek(10 * SECOND);
+            return north;
+        });
+        awaitReplay(scene);
+        run(() -> {
+            assertEquals(10 * SECOND, playback(scene).nanos());
+            assertEquals(id, vehicle(scene, id).id(), "back on the road");
+            assertEquals(HINT, text(scene, "vehicleLabel"));
+            assertFalse(viewport(scene).isTracking() || isOn(scene, "followToggle"), "not selected again");
+        });
+    }
+
     @Test void theSelectionStaysWithTheVehicleWhenGoingBack() throws Exception {
         Scene scene = on(() -> t12At(12));
         int id = on(() -> {

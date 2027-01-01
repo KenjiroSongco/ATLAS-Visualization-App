@@ -58,6 +58,8 @@ public class WorkspaceToolsController {
     private Integer selected;
     /** What to say while none is selected. */
     private String hint = HINT;
+    /** When the selected vehicle was found to be gone. Saying so is only true of that time. */
+    private long goneNanos;
 
     @FXML private HBox workspaceTools;
     @FXML private HBox historyRow;
@@ -194,10 +196,15 @@ public class WorkspaceToolsController {
         for (ToggleButton toggle : List.of(gridToggle, slowToggle, boundsToggle)) toggle.setDisable(!marks);
         List<Vehicle> vehicles = selected != null || marks && overlay.marksVehicles()
                 ? demo.playback().vehicles() : List.of();
+        long nanos = demo.playback().nanos();
+        if (nanos != goneNanos) hint = HINT;
         Vehicle vehicle = null;
         if (selected != null) {
             vehicle = vehicles.stream().filter(each -> each.id() == selected).findFirst().orElse(null);
-            if (vehicle == null) deselect("Vehicle " + selected + " is not on the road now");
+            if (vehicle == null) {
+                deselect("Vehicle " + selected + " is not on the road now");
+                goneNanos = nanos;
+            }
         }
         vehicleLabel.setText(vehicle == null ? hint : describe(vehicle));
         overlay.show(vehicles, vehicle);
